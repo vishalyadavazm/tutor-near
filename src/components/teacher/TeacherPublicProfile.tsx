@@ -368,7 +368,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
     try {
       await mentorService.toggleLike(teacherId, !!teacher?.isLiked);
       await refreshProfile();
-      notifySuccess(teacher?.isLiked ? "Tutor removed from your saved list." : "Tutor saved.", "tutor-save");
+      notifySuccess(teacher?.isLiked ? "Like removed." : "Tutor liked.", "tutor-like");
     } catch (err) {
       setLikeError(err instanceof Error ? err.message : "Couldn't update like.");
     } finally {
@@ -640,7 +640,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
                     <button
                       onClick={handleToggleLike}
                       disabled={liking}
-                      aria-label={`${teacher.isLiked ? "Remove tutor from saved" : "Save tutor"}; ${teacher.totalLikes} likes`}
+                      aria-label={`${teacher.isLiked ? "Unlike tutor" : "Like tutor"}; ${teacher.totalLikes} likes`}
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-3 text-[11px] font-semibold text-rose-600 transition-all hover:border-rose-200 hover:bg-rose-100 disabled:opacity-50"
                     >
                       {teacher.isLiked

@@ -240,7 +240,7 @@ function TeacherCard({
       <button
         onClick={onToggleLike}
         disabled={liking}
-        aria-label={t.isLiked ? "Remove from saved tutors" : "Save tutor"}
+        aria-label={t.isLiked ? "Unlike tutor" : "Like tutor"}
         className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 shadow-sm hover:border-red-200 hover:text-red-500 hover:scale-110 active:scale-90 transition-all disabled:opacity-50"
       >
         {t.isLiked ? (
@@ -416,7 +416,7 @@ function TeacherListItem({
           <button
             onClick={onToggleLike}
             disabled={liking}
-            aria-label={t.isLiked ? "Remove from saved tutors" : "Save tutor"}
+            aria-label={t.isLiked ? "Unlike tutor" : "Like tutor"}
             className="h-10 w-10 shrink-0 rounded-full sm:h-8 sm:w-8 bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:border-red-200 hover:text-red-500 hover:scale-110 active:scale-90 transition-all disabled:opacity-50"
           >
             {t.isLiked ? (
@@ -587,7 +587,7 @@ export default function StudentHome({
     try {
       await mentorService.toggleLike(id, isLiked);
       refresh();
-      notifySuccess(isLiked ? "Tutor removed from your saved list." : "Tutor saved.", "tutor-save");
+      notifySuccess(isLiked ? "Like removed." : "Tutor liked.", "tutor-like");
     } catch {
       setLikeError("Couldn't update like. Please try again.");
     } finally {
@@ -967,7 +967,7 @@ export default function StudentHome({
                   onValueChange={(value) => setSortBy(value as MentorSort)}
                   options={[
                     { value: "relevant", label: "Default order" },
-                    { value: "popular", label: "Most Saved" },
+                    { value: "popular", label: "Most Liked" },
                     { value: "exp", label: "Most Experienced" },
                     { value: "name", label: "Name (A–Z)" },
                   ]}
