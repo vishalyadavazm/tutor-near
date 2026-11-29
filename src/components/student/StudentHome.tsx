@@ -469,7 +469,6 @@ export default function StudentHome({
   const [cityFilter, setCityFilter] = useState(initialCity);
   const [courseFilters, setCourseFilters] = useState<string[]>([]);
   const [expBucket, setExpBucket] = useState("");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<MentorSort>("relevant");
   const {
     profiles, loading, error: loadError, moreRecords, page, setPage, refresh,
@@ -479,7 +478,6 @@ export default function StudentHome({
     city: cityFilter,
     courses: courseFilters,
     experience: expBucket,
-    verifiedOnly,
     sort: sortBy,
   });
   const [likingId, setLikingId] = useState<number | null>(null);
@@ -642,7 +640,6 @@ export default function StudentHome({
     setCourseFilters([]);
     setExpBucket("");
     setCityFilter("");
-    setVerifiedOnly(false);
   }
 
   function clearSearchAndFilters() {
@@ -654,8 +651,7 @@ export default function StudentHome({
   const activeFilterCount =
     courseFilters.length +
     (expBucket ? 1 : 0) +
-    (cityFilter.trim() ? 1 : 0) +
-    (verifiedOnly ? 1 : 0);
+    (cityFilter.trim() ? 1 : 0);
 
   const filterPanel = (
     <div className="flex flex-col">
@@ -726,14 +722,6 @@ export default function StudentHome({
         <ExperienceFilter value={expBucket} onChange={setExpBucket} />
       </FilterSection>
 
-      {/* Verified */}
-      <FilterSection title="Verification" defaultOpen={false}>
-        <CheckboxFilter
-          label="Verified tutors only"
-          checked={verifiedOnly}
-          onChange={() => setVerifiedOnly((v) => !v)}
-        />
-      </FilterSection>
     </div>
   );
 

@@ -8,7 +8,6 @@ const defaults = {
   city: "",
   courses: [],
   experience: "",
-  verifiedOnly: false,
   sort: "relevant",
 };
 
@@ -30,7 +29,7 @@ test("each search field produces a backend contains filter", () => {
   }
 });
 
-test("search, city, courses, experience, and verification combine in one backend query", () => {
+test("search, city, courses, and experience combine in one backend query", () => {
   const params = buildMentorDirectoryParams({
     ...defaults,
     searchField: "first_name",
@@ -38,12 +37,11 @@ test("search, city, courses, experience, and verification combine in one backend
     city: " Delhi ",
     courses: ["Algebra", "Calculus"],
     experience: "3–5 years",
-    verifiedOnly: true,
     sort: "name",
   });
   assert.equal(params.filter, [
     "first_name:contains:Priya", "city:contains:Delhi", "course:eq:Algebra", "course:eq:Calculus",
-    "total_expierence_in_years:gte:3", "total_expierence_in_years:lte:5", "is_verified:eq:true",
+    "total_expierence_in_years:gte:3", "total_expierence_in_years:lte:5",
   ].join(","));
   assert.equal(params.sort, "first_name,last_name,id");
 });

@@ -23,7 +23,6 @@ export interface MentorDirectoryFilters {
   city: string;
   courses: string[];
   experience: string;
-  verifiedOnly: boolean;
   sort: MentorSort;
 }
 
@@ -66,7 +65,6 @@ export function buildMentorDirectoryParams(
     conditions.push(`total_expierence_in_years:gte:${bucket.min}`);
     if (bucket.max !== null) conditions.push(`total_expierence_in_years:lte:${bucket.max}`);
   }
-  if (filters.verifiedOnly) conditions.push("is_verified:eq:true");
   return {
     page,
     per_page: 12,
