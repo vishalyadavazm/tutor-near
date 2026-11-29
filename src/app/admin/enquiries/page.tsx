@@ -5,6 +5,7 @@ import Select from "@/components/ui/Select";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import EnquiryStatusBadge from "@/components/admin/EnquiryStatusBadge";
+import EnquiryMentorDetails from "@/components/admin/EnquiryMentorDetails";
 import BackLink from "@/components/common/BackLink";
 import {
   AiOutlineClockCircle,
@@ -345,6 +346,7 @@ export default function AdminEnquiriesPage() {
                       {formatCreatedAt(enquiry.created_t ?? enquiry.created_at)}
                     </p>
                   </div>
+                  {enquiry.mentor && <EnquiryMentorDetails mentor={enquiry.mentor} />}
                   {role === "admin" && (
                     <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">

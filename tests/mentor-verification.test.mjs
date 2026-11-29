@@ -102,3 +102,17 @@ test("private identity documents use the authenticated API client and blob respo
   assert.equal(await service.downloadIdentityDocument(24), document);
   assert.deepEqual(requests, [{ path: "/mentor/document/24", options: { responseType: "blob" } }]);
 });
+
+test("enquiry mentor lookup uses the mentor user ID and forwards cancellation", async () => {
+  const controller = new AbortController();
+  const mentor = { id: 24, phone: "9876543210", profile: { id: 900, temp_address: "Delhi" } };
+  const service = serviceWithApi({
+    get: async (path, options) => {
+      assert.equal(path, "/mentor/all");
+      assert.deepEqual(JSON.parse(JSON.stringify(options.params)), { filter: "id:eq:24" });
+      assert.equal(options.signal, controller.signal);
+      return { data: { data: [{ id: 900 }, mentor] } };
+    },
+  });
+  assert.equal(await service.getProfileById(24, controller.signal), mentor);
+});

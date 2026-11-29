@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import BackLink from "@/components/common/BackLink";
 import Select from "@/components/ui/Select";
 import EnquiryStatusBadge from "@/components/admin/EnquiryStatusBadge";
+import EnquiryMentorDetails from "@/components/admin/EnquiryMentorDetails";
 import EnquiryEditor from "@/components/admin/EnquiryEditor";
 import EnquiryHistory from "@/components/admin/EnquiryHistory";
 import enquiryService, { type EnquiryRecord, type EnquiryStatus } from "@/services/enquiry.service";
@@ -114,6 +115,7 @@ export default function EnquiryDetail({ enquiryId }: { enquiryId: number }) {
     {error ? <div role="alert" className="mt-6 rounded-xl bg-red-50 p-5 text-sm text-red-700">{error} <button type="button" onClick={refresh} className="underline">Try again</button></div> : loading ? <p role="status" className="py-10 text-sm text-gray-500">Loading enquiry…</p> : enquiry && <>
       <div className="my-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-brand-navy">Enquiry #{enquiry.id}</h1><p className="mt-2 text-sm text-gray-500">{enquiry.mentor?.name ? `Mentor: ${enquiry.mentor.name}` : "Mentor unavailable"}</p></div><div className="flex items-center gap-3"><EnquiryStatusBadge status={enquiry.status} /><button type="button" onClick={() => setEditing((value) => !value)} className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold">{editing ? "Cancel editing" : "Edit enquiry"}</button></div></div>
       <div className="space-y-6">
+        {enquiry.mentor && <EnquiryMentorDetails mentor={enquiry.mentor} />}
         {editing ? <EnquiryEditor enquiry={enquiry} onSaved={refresh} onCancel={() => setEditing(false)} /> : <section className="rounded-2xl border border-gray-200 bg-white p-5"><h2 className="mb-4 text-lg font-semibold text-brand-navy">Contact &amp; enquiry details</h2><dl className="grid gap-4 text-sm sm:grid-cols-2">
           {[ ["Name", enquiry.name], ["Enquirer type", enquiry.enquirer_type], ["Phone", enquiry.phone], ["Email", enquiry.email], ["Class of interest", enquiry.class_of_interest], ["Subject of interest", enquiry.subject_of_interest], ["Assigned to", enquiry.assigned_to?.name], ["Created", enquiry.created_t ? new Date(enquiry.created_t).toLocaleString() : ""] ].map(([label, value]) => <div key={label}><dt className="font-medium text-gray-700">{label}</dt><dd className="mt-1 break-words text-gray-500">{value || "Not provided"}</dd></div>)}
           <div className="sm:col-span-2"><dt className="font-medium text-gray-700">Message</dt><dd className="mt-1 whitespace-pre-wrap break-words text-gray-500">{enquiry.message}</dd></div>

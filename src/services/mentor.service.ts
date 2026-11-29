@@ -77,6 +77,7 @@ export interface MentorAllQualification {
 export interface MentorAllProfile {
   id: number;
   is_verified: boolean;
+  is_available?: boolean;
   created_t: string;
   modified_t: string;
   profile_pic: string | null;
@@ -330,9 +331,10 @@ class MentorService {
     return res.data.data;
   }
 
-  async getProfileById(mentorId: number): Promise<MentorDirectoryEntry | null> {
+  async getProfileById(mentorId: number, signal?: AbortSignal): Promise<MentorDirectoryEntry | null> {
     const res = await api.get<ListResponse<MentorDirectoryEntry>>(API.MENTOR_ALL_PROFILES, {
       params: { filter: `id:eq:${mentorId}` },
+      signal,
     });
     return res.data.data.find((entry) => entry.id === mentorId) ?? null;
   }
