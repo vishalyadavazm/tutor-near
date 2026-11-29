@@ -3,6 +3,7 @@
 import { notifySuccess } from "@/lib/notifications";
 
 import Select from "@/components/ui/Select";
+import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 
 import { useState, useEffect, useRef } from "react";
 import { AiOutlineClose, AiOutlinePhone, AiOutlineUser, AiOutlineMail } from "react-icons/ai";
@@ -39,6 +40,7 @@ interface Teacher {
   tagline?: string;
   courses: string[];
   verified: boolean;
+  isAvailable: boolean;
   bg: string;
   color: string;
 }
@@ -51,6 +53,8 @@ interface Props {
 export default function ContactModal({ teacher, onClose }: Props) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [availabilityChanged, setAvailabilityChanged] = useState(false);
+  const isAvailable = teacher.isAvailable && !availabilityChanged;
 
   const [name, setName]           = useState("");
   const [phone, setPhone]         = useState("");
@@ -134,6 +138,10 @@ export default function ContactModal({ teacher, onClose }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!isAvailable) {
+      setErrors({ submit: "This teacher is currently unavailable for new enquiries." });
+      return;
+    }
     const errs = validate();
     if (Object.keys(errs).length) {
       setErrors(errs);
@@ -153,6 +161,13 @@ export default function ContactModal({ teacher, onClose }: Props) {
     ].filter((line): line is string => line !== null).join("\n");
 
     try {
+      // Availability can change while the enquiry form is open.
+      const latest = await mentorService.getProfileById(teacher.id);
+      if (!latest?.profile || latest.profile.is_available === false) {
+        setAvailabilityChanged(true);
+        setErrors({ submit: "This teacher is currently unavailable for new enquiries." });
+        return;
+      }
       await enquiryService.create({
         name: name.trim(),
         phone: phone.replace(/\s/g, ""),
@@ -362,7 +377,8 @@ export default function ContactModal({ teacher, onClose }: Props) {
                   {errors.submit}
                 </p>
               )}
-              <button
+              <TeacherEnquiryButton
+                isAvailable={isAvailable}
                 type="submit"
                 disabled={loading}
                 className="w-full py-3 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none flex items-center justify-center gap-2"
@@ -379,7 +395,7 @@ export default function ContactModal({ teacher, onClose }: Props) {
                 ) : (
                   "📩 Send Inquiry"
                 )}
-              </button>
+              </TeacherEnquiryButton>
             </div>
           </form>
         )}

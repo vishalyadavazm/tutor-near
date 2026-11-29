@@ -44,6 +44,7 @@ export interface MentorProfileBasicUser {
 export interface MentorProfileRecord {
   id: number;
   is_verified: boolean;
+  is_available?: boolean;
   created_t: string;
   modified_t: string;
   profile_pic: string | null;

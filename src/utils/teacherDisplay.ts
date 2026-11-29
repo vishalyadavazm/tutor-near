@@ -17,6 +17,7 @@ export interface DisplayTeacher {
   courses: string[];
   qualifications: string[];
   verified: boolean;
+  isAvailable: boolean;
   rating: number | null;
   reviewCount: number;
   isLiked: boolean;
@@ -77,6 +78,7 @@ export function toDisplayTeacher(
     courses: p.courses_can_teach.map((c) => c.name),
     qualifications: p.highest_qualification.map((id) => qualificationNamesById[id] ?? `Qualification #${id}`),
     verified: p.is_verified === true,
+    isAvailable: p.is_available !== false,
     rating: null,
     reviewCount: 0,
     isLiked: false,
@@ -110,6 +112,7 @@ export function toDisplayTeacherFromDirectory(entry: MentorDirectoryEntry): Disp
     courses: p.courses_can_teach.map((c) => c.name),
     qualifications: p.highest_qualification.map((q) => q.name),
     verified: p.is_verified === true,
+    isAvailable: p.is_available !== false,
     rating: entry.rating_count > 0 ? entry.total_rating : null,
     reviewCount: entry.rating_count,
     isLiked: entry.is_liked,

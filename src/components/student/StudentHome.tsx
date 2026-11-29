@@ -27,6 +27,7 @@ import { FiChevronDown } from "react-icons/fi";
 import { MdOutlineWork } from "react-icons/md";
 import AuthService from "@/services/auth.service";
 import ContactModal from "@/components/shared/ContactModal";
+import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 import JobPostSlider from "@/components/student/JobPostSlider";
 import mentorService, { CourseOption } from "@/services/mentor.service";
 import useMentorDirectory from "@/components/student/useMentorDirectory";
@@ -323,14 +324,15 @@ function TeacherCard({
         >
           View Profile
         </Link>
-        <button
+        <TeacherEnquiryButton
+          isAvailable={t.isAvailable}
           onClick={onContact}
           className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold rounded-lg text-white shadow-sm transition-all hover:opacity-90 hover:shadow-md"
           style={{ background: ORANGE }}
         >
           <AiOutlineMessage className="w-3.5 h-3.5" />
           Contact
-        </button>
+        </TeacherEnquiryButton>
       </div>
     </div>
   );
@@ -425,14 +427,15 @@ function TeacherListItem({
               <BsHeart className="w-3.5 h-3.5" />
             )}
           </button>
-          <button
+          <TeacherEnquiryButton
+            isAvailable={t.isAvailable}
             onClick={onContact}
             className="flex min-h-10 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 sm:min-h-0 sm:w-full sm:flex-none text-xs font-semibold rounded-lg text-white shadow-sm transition-all hover:opacity-90 hover:shadow-md"
             style={{ background: ORANGE }}
           >
             <AiOutlineMessage className="w-3.5 h-3.5" />
             Contact
-          </button>
+          </TeacherEnquiryButton>
           <Link
             href={`/teacher/${t.id}`}
             className="inline-flex min-h-10 flex-1 items-center justify-center text-center px-3 py-1.5 sm:min-h-0 sm:w-full sm:flex-none text-xs font-semibold rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all"
@@ -1109,7 +1112,7 @@ export default function StudentHome({
                   index={i}
                   liking={likingId === t.id}
                   onToggleLike={() => handleToggleLike(t.id, t.isLiked)}
-                  onContact={() => setContactTeacher(t)}
+                  onContact={() => { if (t.isAvailable) setContactTeacher(t); }}
                 />
               ))}
             </div>
@@ -1122,7 +1125,7 @@ export default function StudentHome({
                   index={i}
                   liking={likingId === t.id}
                   onToggleLike={() => handleToggleLike(t.id, t.isLiked)}
-                  onContact={() => setContactTeacher(t)}
+                  onContact={() => { if (t.isAvailable) setContactTeacher(t); }}
                 />
               ))}
             </div>
@@ -1151,7 +1154,7 @@ export default function StudentHome({
         </div>
       </div>
 
-      {ct && (
+      {ct?.isAvailable && (
         <ContactModal
           teacher={{
             id: ct.id,
@@ -1159,6 +1162,7 @@ export default function StudentHome({
             name: ct.name,
             courses: ct.courses,
             verified: ct.verified,
+            isAvailable: ct.isAvailable,
             bg: ct.bg,
             color: ct.color,
             tagline: [ct.expertise, ct.city].filter(Boolean).join(" · "),

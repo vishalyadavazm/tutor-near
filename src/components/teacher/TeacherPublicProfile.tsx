@@ -20,6 +20,7 @@ import { FiBookOpen } from "react-icons/fi";
 import BackLink from "@/components/common/BackLink";
 import AuthService from "@/services/auth.service";
 import ContactModal from "@/components/shared/ContactModal";
+import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 import mentorService, { MentorComment, MentorDirectoryEntry } from "@/services/mentor.service";
 import { DisplayTeacher, formatExperience, toDisplayTeacherFromDirectory } from "@/utils/teacherDisplay";
 import { getIsTeacherSnapshot, subscribeToRoleChanges } from "@/utils/auth";
@@ -129,9 +130,11 @@ function RateWidget({
 function AboutContactCard({
   about,
   onInquiry,
+  isAvailable,
 }: {
   about: string;
   onInquiry: () => void;
+  isAvailable: boolean;
 }) {
   return (
     <section className="rounded-xl border border-[#E6EBF2] bg-white p-4">
@@ -156,14 +159,15 @@ function AboutContactCard({
         <span className="font-semibold text-gray-700">Contact for rates</span>
       </div>
       <div className="mt-3 flex flex-col gap-2">
-        <button
+        <TeacherEnquiryButton
+          isAvailable={isAvailable}
           type="button"
           onClick={onInquiry}
           className="w-full rounded-lg px-3 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
           style={{ background: ORANGE }}
         >
           Send Inquiry
-        </button>
+        </TeacherEnquiryButton>
       </div>
     </section>
   );
@@ -354,6 +358,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
     .filter((recommended): recommended is DisplayTeacher => recommended !== null);
 
   function openContact() {
+    if (!teacher?.isAvailable) return;
     setShowContact(true);
   }
 
@@ -571,6 +576,12 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
 
           {/* ── LEFT: main profile content ── */}
           <div className="flex min-w-0 flex-col gap-4">
+            {!teacher.isAvailable && (
+              <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <p className="font-semibold">Currently unavailable</p>
+                <p className="mt-1">This teacher is not accepting new enquiries.</p>
+              </div>
+            )}
 
             {/* Cover + Profile card */}
             <div className="overflow-hidden rounded-xl border border-[#E6EBF2] bg-white shadow-sm">
@@ -769,6 +780,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
             <div className="lg:hidden">
               <AboutContactCard
                 about={teacher.about}
+                isAvailable={teacher.isAvailable}
                 onInquiry={openContact}
               />
             </div>
@@ -1129,6 +1141,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
             <div className="sticky top-20 flex flex-col gap-4">
               <AboutContactCard
                 about={teacher.about}
+                isAvailable={teacher.isAvailable}
                 onInquiry={openContact}
               />
               <MoreProfilesSidebar
@@ -1164,18 +1177,19 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
 
       {/* Floating CTA (mobile) */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-3 flex xl:hidden z-40">
-        <button
+        <TeacherEnquiryButton
+          isAvailable={teacher.isAvailable}
           onClick={openContact}
           className="w-full py-2.5 rounded-xl text-sm font-semibold text-white"
           style={{ background: ORANGE }}
         >
           Send Inquiry
-        </button>
+        </TeacherEnquiryButton>
       </div>
       <div className="h-16 xl:hidden" />
 
       {/* Contact modal */}
-      {showContact && (
+      {showContact && teacher.isAvailable && (
         <ContactModal
           teacher={{
             id: teacher.id,
@@ -1183,6 +1197,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
             name: teacher.name,
             courses: teacher.courses,
             verified: teacher.verified,
+            isAvailable: teacher.isAvailable,
             bg: teacher.bg,
             color: teacher.color,
             tagline: [teacher.expertise, teacher.city].filter(Boolean).join(" · "),

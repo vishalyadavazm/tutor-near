@@ -139,6 +139,7 @@ function TutorCard({ t, index }: { t: DisplayTeacher; index: number }) {
           <span className="truncate">{t.name}</span>
           {t.verified && <BsShieldCheck className="h-3.5 w-3.5 shrink-0 text-blue-500" title="Verified tutor" />}
         </h3>
+        {!t.isAvailable && <p className="mt-1 text-xs font-medium text-amber-700">Currently unavailable</p>}
         <p className="min-h-8 text-[11px] font-semibold uppercase tracking-wide mt-1 line-clamp-2" style={{ color: ORANGE }}>
           {t.expertise || "Tutor"}
         </p>
