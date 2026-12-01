@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { FiArrowRight, FiBookOpen, FiCheck, FiChevronDown, FiMapPin, FiMenu, FiMessageCircle, FiSearch, FiShield, FiSliders, FiUsers, FiX } from "react-icons/fi";
+import { FiArrowRight, FiBookOpen, FiCheck, FiChevronDown, FiMapPin, FiMenu, FiX } from "react-icons/fi";
 import { BsHeartFill, BsShieldCheck, BsStarFill } from "react-icons/bs";
 import { FaBriefcase, FaGraduationCap } from "react-icons/fa";
 import AuthService from "@/services/auth.service";
@@ -13,7 +13,7 @@ import { getFeaturedCourses, teacherBrowseHref } from "@/lib/homepage";
 import { type DisplayTeacher, formatExperience, toDisplayTeacherFromPublic } from "@/utils/teacherDisplay";
 import { getIsAuthenticatedSnapshot, getIsTeacherSnapshot, subscribeToRoleChanges } from "@/utils/auth";
 
-const PRIMARY_LINK = "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-orange px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#cf5312] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-orange";
+const PRIMARY_LINK = "inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-orange px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#cf5312] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-orange";
 const NAV_LINKS = [
   { href: "#tutors", label: "Find tutors" },
   { href: "#how-it-works", label: "How it works" },
@@ -21,9 +21,9 @@ const NAV_LINKS = [
   { href: "#faqs", label: "FAQs" },
 ];
 const STEPS = [
-  { icon: FiSearch, title: "Find your subject", description: "Sign in to search teachers by course, class or city and narrow down your options." },
-  { icon: FiSliders, title: "Find your fit", description: "Compare experience, qualifications, teaching modes and ratings on teacher profiles." },
-  { icon: FiMessageCircle, title: "Start a conversation", description: "Send an enquiry to an available teacher and keep track of it in your account." },
+  { title: "Browse teachers", description: "Sign in to search by course, class or city." },
+  { title: "Compare profiles", description: "Check qualifications, experience, ratings and teaching modes." },
+  { title: "Send an enquiry", description: "Contact an available teacher and track your enquiry in your account." },
 ];
 const FAQS = [
   { question: "Can I explore teachers before signing in?", answer: "Yes. You can see a selection of our top-rated, verified teachers here. Sign in to browse more teachers, view full profiles, like teachers and send enquiries." },
@@ -45,6 +45,32 @@ function Brand({ light = false }: { light?: boolean }) {
   );
 }
 
+function TeacherPreview({ teacher, index, isLoggedIn }: { teacher: DisplayTeacher; index: number; isLoggedIn: boolean }) {
+  const [brokenPhoto, setBrokenPhoto] = useState(false);
+  const photo = teacher.photoUrl?.replace(/^http:\/\//i, "https://");
+
+  return (
+    <Link
+      href={teacherBrowseHref(isLoggedIn, `/teacher/${teacher.id}`)}
+      className={`group min-w-0 items-center gap-3 rounded-2xl border border-white/70 bg-white p-4 text-brand-navy shadow-[0_10px_35px_-15px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:-translate-y-1 motion-reduce:transform-none sm:gap-4 ${index > 0 ? "hidden sm:flex" : "flex"} ${index === 1 ? "sm:ml-8" : "sm:mr-8"}`}
+    >
+      <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl text-base font-semibold" style={{ backgroundColor: teacher.bg, color: teacher.color }}>
+        {teacher.initials}
+        {photo && !brokenPhoto && <img src={photo} alt="" width={56} height={56} onError={() => setBrokenPhoto(true)} className="absolute inset-0 h-full w-full object-cover" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-sm font-semibold"><span className="truncate">{teacher.name}</span><BsShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" title="Verified teacher" /></span>
+        <span className="mt-1 block truncate text-xs text-slate-500">{teacher.expertise || teacher.courses[0] || "Teacher"}</span>
+        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          {teacher.rating !== null && <span className="inline-flex items-center gap-1"><BsStarFill className="h-3 w-3 text-amber-500" aria-hidden="true" /><span className="font-semibold text-brand-navy">{teacher.rating.toFixed(1)}</span>({teacher.reviewCount})</span>}
+          {teacher.city && <span className="inline-flex min-w-0 items-center gap-1"><FiMapPin className="h-3 w-3 shrink-0" aria-hidden="true" /><span className="truncate">{teacher.city}</span></span>}
+        </span>
+      </span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange transition-colors group-hover:bg-brand-orange group-hover:text-white"><FiArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+    </Link>
+  );
+}
+
 function TutorCard({ teacher: t, isLoggedIn }: { teacher: DisplayTeacher; isLoggedIn: boolean }) {
   const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
   const [brokenBanner, setBrokenBanner] = useState<string | null>(null);
@@ -53,8 +79,8 @@ function TutorCard({ teacher: t, isLoggedIn }: { teacher: DisplayTeacher; isLogg
   const place = [...new Set([t.city, t.state].filter(Boolean))].join(", ");
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative h-24 bg-gradient-to-br from-brand-navy to-[#354b76]">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_18px_-12px_rgba(21,33,61,0.2)] transition-all duration-200 hover:-translate-y-1 hover:border-orange-200 hover:shadow-[0_16px_35px_-18px_rgba(21,33,61,0.3)] motion-reduce:transform-none">
+      <div className="relative h-28 bg-gradient-to-br from-brand-navy to-[#354b76]">
         {banner && brokenBanner !== banner && <img src={banner} alt="" width={640} height={160} loading="lazy" onError={() => setBrokenBanner(banner)} className="absolute inset-0 h-full w-full object-cover" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent" />
         <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-brand-navy">
@@ -79,9 +105,9 @@ function TutorCard({ teacher: t, isLoggedIn }: { teacher: DisplayTeacher; isLogg
           {t.qualifications.length > 0 && <p className="flex items-start gap-2"><FaGraduationCap className="mt-1 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /><span className="line-clamp-1" title={t.qualifications.join(", ")}>{t.qualifications.join(", ")}</span></p>}
         </div>
         {t.about && <p className="mt-4 line-clamp-2 text-xs leading-5 text-slate-500">{t.about}</p>}
-        {t.courses.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{t.courses.slice(0, 2).map((course) => <span key={course} className="max-w-full truncate rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600">{course}</span>)}{t.courses.length > 2 && <span className="py-1 text-[11px] text-slate-500">+{t.courses.length - 2} more</span>}</div>}
+        {t.courses.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{t.courses.slice(0, 2).map((course) => <span key={course} className="max-w-full truncate rounded-md bg-[#FFF4ED] px-2 py-1 text-[11px] text-[#9a4819]">{course}</span>)}{t.courses.length > 2 && <span className="py-1 text-[11px] text-slate-500">+{t.courses.length - 2} more</span>}</div>}
         {t.teachingModes.length > 0 && <p className="mt-3 text-[11px] font-medium text-slate-500">{t.teachingModes.join(" · ")}</p>}
-        <div className="mt-auto pt-5"><Link href={teacherBrowseHref(isLoggedIn, `/teacher/${t.id}`)} className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-brand-navy transition-colors hover:border-brand-navy hover:bg-slate-50">{isLoggedIn ? "View Profile" : "Sign in to view profile"}<FiArrowRight aria-hidden="true" /></Link></div>
+        <div className="mt-auto pt-5"><Link href={teacherBrowseHref(isLoggedIn, `/teacher/${t.id}`)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-navy px-3 py-3 text-xs font-semibold text-white transition-colors hover:bg-brand-orange">{isLoggedIn ? "View Profile" : "Sign in to view profile"}<FiArrowRight aria-hidden="true" /></Link></div>
       </div>
     </article>
   );
@@ -160,49 +186,115 @@ export default function HomePage() {
       </header>
 
       <main id="main-content">
-        <section className="relative overflow-hidden border-b border-slate-100 bg-[#FAF9F6]">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-40 h-[600px] w-[600px] rounded-full bg-[#FBE7DA]/50 blur-3xl" />
-          <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-10 pt-12 sm:px-8 sm:pb-12 sm:pt-16 lg:grid-cols-[1.35fr_0.8fr] lg:items-center lg:gap-16 lg:py-20">
-            <div>
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-3 py-1.5 text-xs font-semibold text-brand-orange"><FiShield className="h-3.5 w-3.5" aria-hidden="true" />Learn with verified teachers</p>
-              <h1 className="max-w-2xl text-4xl font-bold leading-[1.15] tracking-tight sm:text-5xl lg:text-[56px]">The right teacher.<br /><span className="text-brand-orange">Your next step.</span></h1>
-              <p className="mt-5 max-w-lg text-base leading-7 text-slate-600">Find a teacher for your subject, your goals and your way of learning. Explore verified profiles and connect when you find the right fit.</p>
-              <div className="mt-7 flex flex-wrap items-center gap-4"><a href="#tutors" className={PRIMARY_LINK}>Explore teachers<FiArrowRight aria-hidden="true" /></a><a href="#how-it-works" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-orange">See how it works<FiChevronDown aria-hidden="true" /></a></div>
+        <section className="bg-[#F7F6F2] px-4 pb-7 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
+          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-brand-navy">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-36 h-[620px] w-[620px] rounded-full border-[70px] border-white/[0.025]" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-64 right-24 h-[480px] w-[480px] rounded-full border border-white/10" />
+            <div className="relative grid items-center gap-9 px-6 py-10 sm:px-10 sm:py-12 md:grid-cols-[1.15fr_1fr] lg:gap-14 lg:px-12 lg:py-14">
+              <div>
+                <p className="mb-5 flex items-center gap-2 text-xs font-medium tracking-wide text-orange-200"><span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />For students &amp; parents</p>
+                <h1 className="max-w-xl text-[36px] font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[52px]">Find a teacher<br /><span className="text-[#FFAD77]">you can learn with.</span></h1>
+                <p className="mt-5 max-w-md text-sm leading-7 text-slate-300 sm:text-base">Compare subjects, experience and ratings. Connect with verified teachers who match what you want to learn.</p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <a href="#tutors" className={`${PRIMARY_LINK} px-6`}>Explore teachers<FiArrowRight aria-hidden="true" /></a>
+                  <a href="#how-it-works" className="inline-flex items-center justify-center rounded-xl border border-white/25 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10">How it works</a>
+                </div>
+                <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300">
+                  <span className="inline-flex items-center gap-1.5"><BsShieldCheck className="h-3.5 w-3.5 text-[#FFAD77]" aria-hidden="true" />Verified profiles</span>
+                  <span className="inline-flex items-center gap-1.5"><FiCheck className="h-3.5 w-3.5 text-[#FFAD77]" aria-hidden="true" />Online &amp; in person</span>
+                </div>
+              </div>
+              <div className="mx-auto w-full max-w-md lg:mx-0 lg:ml-auto">
+                <div className="mb-4 flex items-center justify-between gap-3 px-1 text-[11px] font-medium text-slate-300"><span>Meet our teachers</span><span className="text-slate-400">Verified on TutorNear</span></div>
+                <div className="space-y-3">
+                  {teachersLoading ? Array.from({ length: 3 }, (_, index) => <div key={index} aria-hidden="true" className={`h-[112px] items-center gap-4 rounded-2xl bg-white/10 p-4 ${index > 0 ? "hidden sm:flex" : "flex"} ${index === 1 ? "sm:ml-8" : "sm:mr-8"}`}><div className="h-14 w-14 shrink-0 animate-pulse rounded-xl bg-white/10 motion-reduce:animate-none" /><div className="flex-1 space-y-3"><div className="h-3 w-2/3 rounded bg-white/15" /><div className="h-2 w-1/2 rounded bg-white/10" /></div></div>) : !teachersError && teachers.length > 0 ? teachers.slice(0, 3).map((teacher, index) => <TeacherPreview key={teacher.id} teacher={teacher} index={index} isLoggedIn={isLoggedIn} />) : <div className="rounded-2xl border border-white/15 bg-white/5 p-7"><FiBookOpen className="mb-5 h-8 w-8 text-[#FFAD77]" aria-hidden="true" /><p className="text-lg font-medium text-white">Your subject. Your choice of teacher.</p><p className="mt-3 text-sm leading-6 text-slate-300">View qualifications, teaching modes and availability before getting in touch.</p></div>}
+                </div>
+                <p className="mt-4 px-1 text-[11px] leading-5 text-slate-400">Sign in to see full profiles and send enquiries.</p>
+              </div>
             </div>
-            <aside aria-label="A better way to choose a teacher" className="relative hidden rounded-3xl bg-brand-navy p-7 text-white shadow-[0_18px_60px_-25px_rgba(21,33,61,0.5)] sm:p-8 lg:block">
-              <div className="mb-6 flex items-center justify-between"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10"><FaGraduationCap className="h-5 w-5 text-orange-300" aria-hidden="true" /></span><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-slate-300">Your learning, your choice</span></div>
-              <h2 className="text-2xl font-semibold tracking-tight">More than a name<br />on a list.</h2><p className="mt-3 text-sm leading-6 text-slate-300">Get to know the teacher before you get in touch.</p>
-              <ul className="mt-6 space-y-4 text-sm">{["Verified teacher profiles", "Experience and qualifications", "Ratings, subjects and teaching modes"].map((item) => <li key={item} className="flex items-center gap-3"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-400/15"><FiCheck className="h-3 w-3 text-orange-300" aria-hidden="true" /></span>{item}</li>)}</ul>
-              <div className="mt-7 border-t border-white/10 pt-5 text-xs leading-5 text-slate-400">Browse a preview below. Sign in for full profiles and enquiries.</div>
-            </aside>
           </div>
         </section>
 
-        <section id="tutors" aria-labelledby="tutors-heading" className="scroll-mt-24 bg-[#F7F8FB] px-5 py-14 sm:px-8 sm:py-20">
+        <section id="tutors" aria-labelledby="tutors-heading" className="scroll-mt-24 bg-[#F7F6F2] px-5 pb-12 pt-3 sm:px-8 sm:pb-16 sm:pt-5">
           <div className="mx-auto max-w-7xl">
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-orange">A good place to begin</p><h2 id="tutors-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Top-rated tutors</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Real teacher profiles. Ratings, experience and subjects to help you choose.</p></div><Link href={browseHref} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-orange hover:underline">{isLoggedIn ? "View all tutors" : "Sign in to view more tutors"}<FiArrowRight aria-hidden="true" /></Link></div>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div><h2 id="tutors-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Top-rated tutors</h2><p className="mt-2 text-sm text-slate-500">Find the experience and teaching style that works for you.</p></div>
+              <Link href={browseHref} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-brand-navy transition-colors hover:border-brand-orange hover:text-brand-orange">{isLoggedIn ? "View all tutors" : "Sign in to view more tutors"}<FiArrowRight aria-hidden="true" /></Link>
+            </div>
             <div aria-busy={teachersLoading} className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
               {teachersLoading ? <><span role="status" className="sr-only">Loading teachers...</span>{Array.from({ length: 9 }, (_, index) => <div key={index} aria-hidden="true" className="h-[430px] rounded-2xl border border-slate-200 bg-white p-5"><div className="h-24 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" /><div className="mt-6 h-5 w-2/3 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /><div className="mt-4 h-3 w-1/2 rounded bg-slate-100" /><div className="mt-8 h-20 rounded bg-slate-50" /></div>)}</> : teachersError ? <div role="alert" className="col-span-full rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center"><p className="text-sm text-slate-600">We couldn&apos;t load tutors right now.</p><button type="button" onClick={() => setTeachersRetry((count) => count + 1)} className="mt-3 text-sm font-semibold text-brand-orange underline underline-offset-4">Try again</button></div> : teachers.length > 0 ? teachers.map((teacher) => <TutorCard key={teacher.id} teacher={teacher} isLoggedIn={isLoggedIn} />) : <p role="status" className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No tutor profiles are available yet. Please check back soon.</p>}
             </div>
-            {!isLoggedIn && teachers.length > 0 && !teachersError && <p className="mt-6 flex items-center justify-center gap-2 text-center text-xs leading-5 text-slate-500"><FiUsers className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />Sign in to view full profiles, like teachers and send enquiries.</p>}
+            {!isLoggedIn && teachers.length > 0 && !teachersError && <p className="mt-5 text-center text-xs leading-5 text-slate-500">Sign in to view full profiles, like teachers and send enquiries.</p>}
           </div>
         </section>
 
-        {courses.length > 0 && !teachersError && <section aria-labelledby="subjects-heading" className="border-b border-slate-100 px-5 py-12 sm:px-8"><div className="mx-auto max-w-7xl"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><h2 id="subjects-heading" className="text-lg font-bold">What would you like to learn?</h2><p className="text-xs text-slate-500">Courses taught by our featured teachers</p></div><div className="mt-5 flex flex-wrap gap-2.5">{courses.map((course) => <Link key={course} href={teacherBrowseHref(isLoggedIn, `/student?${new URLSearchParams({ search: course })}`)} className="inline-flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-orange-200 hover:bg-orange-50 hover:text-brand-orange"><FiBookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{course}</span><FiArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" /></Link>)}</div></div></section>}
+        {courses.length > 0 && !teachersError && (
+          <section aria-labelledby="subjects-heading" className="px-5 py-12 sm:px-8 sm:py-16">
+            <div className="mx-auto max-w-7xl">
+              <h2 id="subjects-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">What would you like to learn?</h2>
+              <p className="mt-2 text-sm text-slate-500">Courses taught by our featured teachers</p>
+              <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {courses.map((course, index) => (
+                  <Link key={course} href={teacherBrowseHref(isLoggedIn, `/student?${new URLSearchParams({ search: course })}`)} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-orange hover:bg-[#FFF9F4]">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${index % 3 === 0 ? "bg-[#FFF0E5] text-[#C35B22]" : index % 3 === 1 ? "bg-[#EAF0FB] text-[#3D5E91]" : "bg-[#EDF5EF] text-[#42724C]"}`}><FiBookOpen className="h-4 w-4" aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1 text-xs font-medium leading-5">{course}</span>
+                    <FiArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-brand-orange" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
-        <section id="how-it-works" aria-labelledby="steps-heading" className="scroll-mt-24 px-5 py-14 sm:px-8 sm:py-20"><div className="mx-auto max-w-7xl"><div className="max-w-xl"><p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-orange">Keep it simple</p><h2 id="steps-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">From looking to learning.</h2><p className="mt-3 text-sm leading-6 text-slate-500">A few thoughtful steps to find the right teaching support.</p></div><div className="mt-9 grid gap-5 md:grid-cols-3">{STEPS.map(({ icon: Icon, title, description }, index) => <div key={title} className="rounded-2xl border border-slate-200 p-6 sm:p-7"><div className="mb-6 flex items-center justify-between"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-brand-orange"><Icon className="h-5 w-5" aria-hidden="true" /></span><span className="text-xs font-medium tabular-nums text-slate-400">0{index + 1}</span></div><h3 className="text-base font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{description}</p></div>)}</div></div></section>
+        <section id="how-it-works" aria-labelledby="steps-heading" className="scroll-mt-24 border-y border-slate-100 bg-[#FAFAFC] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto max-w-7xl">
+            <h2 id="steps-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">How it works</h2>
+            <p className="mt-2 text-sm text-slate-500">From exploring profiles to getting in touch.</p>
+            <ol className="mt-8 grid gap-5 md:grid-cols-3">
+              {STEPS.map(({ title, description }, index) => (
+                <li key={title} className="relative rounded-2xl border border-slate-200/80 bg-white p-6">
+                  <span className="mb-5 block text-3xl font-semibold tracking-tight text-[#EBC5AB]">0{index + 1}</span>
+                  <h3 className="text-base font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
         {isLoggedIn && (postsLoading || postsError || posts.length > 0) && <section aria-label="Featured job posts" className="border-y border-slate-100 bg-slate-50 px-5 py-10 sm:px-8"><div className="mx-auto max-w-7xl"><h2 className="mb-5 text-lg font-bold">Community updates</h2>{postsLoading ? <div role="status" className="h-40 animate-pulse rounded-2xl bg-slate-200 motion-reduce:animate-none"><span className="sr-only">Loading updates...</span></div> : postsError ? <div role="alert" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600"><p>Couldn&apos;t load community updates.</p><button type="button" onClick={() => setPostsRetry((count) => count + 1)} className="mt-2 font-semibold text-brand-orange underline">Try again</button></div> : <JobPostSlider posts={posts} />}</div></section>}
 
-        <section id="teach" aria-labelledby="teach-heading" className="scroll-mt-24 px-5 pb-14 sm:px-8 sm:pb-20"><div className="mx-auto grid max-w-7xl gap-8 overflow-hidden rounded-3xl bg-brand-navy p-7 text-white sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:gap-16 lg:p-12"><div><p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-orange-300">For teachers</p><h2 id="teach-heading" className="max-w-md text-2xl font-bold leading-tight tracking-tight sm:text-3xl">You bring the knowledge.<br />Let students find you.</h2><p className="mt-4 max-w-md text-sm leading-6 text-slate-300">Build a profile that shows what you teach, how you teach and the experience you bring.</p><Link href={teachHref} className={`${PRIMARY_LINK} mt-6`}>{isLoggedIn ? (isTeacher ? "Manage teacher profile" : "Go to my profile") : "Join as a teacher"}<FiArrowRight aria-hidden="true" /></Link></div><ul className="grid content-center gap-5">{[{ title: "Show your expertise", text: "Add your subjects, courses and qualifications." }, { title: "Teach your way", text: "Select your teaching modes and update your availability." }, { title: "Make your profile count", text: "Add a photo and introduction so students can get to know you." }].map((item) => <li key={item.title} className="flex gap-3"><FiCheck className="mt-1 h-4 w-4 shrink-0 text-orange-300" aria-hidden="true" /><div><h3 className="text-sm font-semibold">{item.title}</h3><p className="mt-1 text-xs leading-5 text-slate-400">{item.text}</p></div></li>)}</ul></div></section>
+        <section id="teach" aria-labelledby="teach-heading" className="scroll-mt-24 px-5 py-12 sm:px-8 sm:py-16">
+          <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-7 overflow-hidden rounded-3xl bg-[#FFE9D9] px-7 py-9 sm:px-10 sm:py-11 lg:flex-row lg:items-center lg:gap-12">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-36 h-96 w-96 rounded-full border-[48px] border-[#F7DAC5]" />
+            <div className="relative max-w-2xl">
+              <p className="mb-3 text-xs font-semibold text-[#9C4B20]">FOR TEACHERS</p>
+              <h2 id="teach-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Teach with TutorNear</h2>
+              <p className="mt-3 max-w-xl text-sm leading-7 text-[#745847]">Create your teacher profile. Add your subjects, qualifications and teaching modes, and let students know when you’re available.</p>
+            </div>
+            <Link href={teachHref} className="relative inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-xl bg-brand-navy px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#263b64] lg:self-auto">{isLoggedIn ? (isTeacher ? "Manage teacher profile" : "Go to my profile") : "Join as a teacher"}<FiArrowRight aria-hidden="true" /></Link>
+          </div>
+        </section>
 
-        <section id="faqs" aria-labelledby="faqs-heading" className="scroll-mt-24 border-t border-slate-100 bg-[#FAF9F6] px-5 py-14 sm:px-8 sm:py-20"><div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16"><div><p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-orange">A little clarity</p><h2 id="faqs-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Before you get started.</h2><p className="mt-3 max-w-sm text-sm leading-6 text-slate-500">A few things to know about finding a teacher and joining TutorNear.</p></div><div className="space-y-3">{FAQS.map((faq) => <details key={faq.question} className="group rounded-2xl border border-slate-200 bg-white px-5 open:pb-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-sm font-semibold [&::-webkit-details-marker]:hidden">{faq.question}<FiChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p className="pr-5 text-sm leading-6 text-slate-500">{faq.answer}</p></details>)}</div></div></section>
+        <section id="faqs" aria-labelledby="faqs-heading" className="scroll-mt-24 px-5 py-10 sm:px-8 sm:py-12">
+          <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[1fr_2fr] lg:gap-16">
+            <div><h2 id="faqs-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Frequently asked questions</h2><p className="mt-3 max-w-xs text-sm leading-6 text-slate-500">About finding a teacher and using TutorNear.</p></div>
+            <div className="divide-y divide-slate-200 border-y border-slate-200">
+              {FAQS.map((faq) => (
+                <details key={faq.question} className="group open:pb-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium [&::-webkit-details-marker]:hidden">{faq.question}<FiChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                  <p className="pr-6 text-sm leading-6 text-slate-500">{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="bg-brand-navy px-5 pb-7 pt-12 text-slate-400 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-9 sm:grid-cols-[1.5fr_1fr_1fr]">
-            <div><Brand light /><p className="mt-4 max-w-xs text-sm leading-6">A place to discover verified teachers and take your next step in learning.</p></div>
+            <div><Brand light /><p className="mt-4 max-w-xs text-sm leading-6">Browse verified teacher profiles and connect through TutorNear.</p></div>
             <div><h2 className="text-xs font-semibold uppercase tracking-wider text-white">Explore</h2><nav aria-label="Footer explore" className="mt-4 flex flex-col items-start gap-3 text-sm"><a href="#tutors" className="hover:text-white">Find teachers</a><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#faqs" className="hover:text-white">Frequently asked questions</a></nav></div>
             <div><h2 className="text-xs font-semibold uppercase tracking-wider text-white">Your account</h2><nav aria-label="Footer account" className="mt-4 flex flex-col items-start gap-3 text-sm">{isLoggedIn ? <><Link href="/profile" className="hover:text-white">My profile</Link><Link href="/student" className="hover:text-white">Browse teachers</Link></> : <><Link href="/login" className="hover:text-white">Sign in</Link><Link href="/register?role=student" className="hover:text-white">Create a student account</Link><Link href="/register?role=teacher" className="hover:text-white">Join as a teacher</Link></>}</nav></div>
           </div>
