@@ -324,7 +324,7 @@ export default function RegisterForm({ initialUserType = null }: { initialUserTy
           Create your account
         </h2>
         <p className="text-gray-500 text-sm mt-1">
-          Join thousands of learners and educators on TutorNear
+          Join TutorNear as a student, parent or teacher
         </p>
       </div>
 

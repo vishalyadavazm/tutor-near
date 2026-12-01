@@ -31,10 +31,17 @@ const publicApi = axios.create({
   withCredentials: false,
 });
 
-export async function getTopMentors(signal?: AbortSignal): Promise<PublicMentorEntry[]> {
-  const response = await publicApi.get<{ data: PublicMentorEntry[] }>(API.OPEN_MENTORS, {
-    params: { page: 1, per_page: 9, sort: "-top,-total_likes,id" },
+export async function getTopMentorsPage(signal?: AbortSignal, perPage = 9): Promise<{
+  mentors: PublicMentorEntry[];
+  totalRecords: number | null;
+}> {
+  const response = await publicApi.get<{ data: PublicMentorEntry[]; info?: { total_records?: number } }>(API.OPEN_MENTORS, {
+    params: { page: 1, per_page: perPage, sort: "-top,-total_likes,id" },
     signal,
   });
-  return response.data.data;
+  return { mentors: response.data.data, totalRecords: response.data.info?.total_records ?? null };
+}
+
+export async function getTopMentors(signal?: AbortSignal): Promise<PublicMentorEntry[]> {
+  return (await getTopMentorsPage(signal)).mentors;
 }

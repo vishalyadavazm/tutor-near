@@ -37,7 +37,7 @@ test("top mentors use an anonymous client and the backend's weighted ranking", a
       if (name === "@/constants/api") return { API };
       if (name === "axios") return { create(options) {
         clientOptions = options;
-        return { async get(path, config) { request = { path, ...config }; return { data: { data: [mentor] } }; } };
+        return { async get(path, config) { request = { path, ...config }; return { data: { data: [mentor], info: { total_records: 42 } } }; } };
       } };
       throw new Error(`Unexpected dependency: ${name}`);
     },
@@ -52,6 +52,10 @@ test("top mentors use an anonymous client and the backend's weighted ranking", a
   assert.equal(request.params.per_page, 9);
   assert.equal(request.params.sort, "-top,-total_likes,id");
   assert.equal(request.signal, signal);
+  const page = await exports.getTopMentorsPage(signal, 1);
+  assert.equal(request.params.per_page, 1);
+  assert.equal(page.totalRecords, 42);
+  assert.deepEqual(page.mentors, [mentor]);
 });
 
 test("public cards map the limited response without private contact fields", () => {
@@ -216,4 +220,77 @@ test("login continuation accepts teacher routes and preserves searches without e
     exports.redirectByRole({ push: (path) => { destination = path; } });
     assert.equal(destination, expected);
   }
+});
+
+const showcaseCode = compile("../src/components/auth/AuthTeacherShowcase.tsx");
+
+async function renderAuthShowcase({ mentors = [mentor], totalRecords = 42, error = false } = {}) {
+  const exports = {};
+  const states = [];
+  const effects = [];
+  let cursor = 0;
+  let firstRender = true;
+  let requestedLimit;
+  let requestedSignal;
+  vm.runInNewContext(showcaseCode, {
+    exports, AbortController,
+    require(name) {
+      if (name === "react") return {
+        ...React,
+        useState(initial) {
+          const index = cursor++;
+          if (!(index in states)) states[index] = initial;
+          return [states[index], (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
+        },
+        useEffect(effect) { if (firstRender) effects.push(effect); },
+      };
+      if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name.startsWith("react-icons/")) return new Proxy({}, { get: () => () => null });
+      if (name === "next/link") return function MockLink({ children, ...props }) { return React.createElement("a", props, children); };
+      if (name === "@/utils/teacherDisplay") return { formatExperience, toDisplayTeacherFromPublic };
+      if (name === "@/services/public-mentor.service") return { async getTopMentorsPage(signal, limit) {
+        requestedSignal = signal; requestedLimit = limit;
+        if (error) throw new Error("Temporarily unavailable");
+        return { mentors, totalRecords };
+      } };
+      throw new Error(`Unexpected dependency: ${name}`);
+    },
+  });
+  const loadingHtml = renderToStaticMarkup(React.createElement(exports.default));
+  effects.forEach((effect) => effect());
+  await new Promise((resolve) => setImmediate(resolve));
+  firstRender = false;
+  cursor = 0;
+  return { html: renderToStaticMarkup(React.createElement(exports.default)), loadingHtml, requestedLimit, requestedSignal };
+}
+
+test("authentication pages show an actual teacher and backend total instead of invented statistics", async () => {
+  const { html, loadingHtml, requestedLimit, requestedSignal } = await renderAuthShowcase({ mentors: [{
+    ...mentor, profile: { ...mentor.profile, profile_pic: "https://example.test/teacher-photo.jpg", banner: "https://example.test/unrelated-banner.jpg" },
+  }] });
+  assert.equal(requestedLimit, 1);
+  assert.ok(requestedSignal instanceof AbortSignal);
+  for (const text of ["Asha Singh", "Physics", "4.8", "50 ratings", "6+ years experience", "Jaipur, Rajasthan", "Class 10 Physics", "M.Sc.", "Online", "Currently unavailable", "42 verified teachers"]) assert.ok(html.includes(text), text);
+  assert.match(html, /href="\/#tutors"/);
+  assert.match(html, /src="https:\/\/example.test\/teacher-photo.jpg"/);
+  assert.doesNotMatch(html, /unrelated-banner\.jpg/);
+  assert.doesNotMatch(html, /Priya Sharma|50K\+|8K\+|200\+|1,200|₹|\/hr|2\.1 km|Available to teach/);
+  assert.match(loadingHtml, /Loading teacher preview/);
+  assert.doesNotMatch(loadingHtml, /42 verified teachers|Asha Singh/);
+});
+
+test("authentication previews keep empty and error states free of sample teacher data", async () => {
+  const empty = await renderAuthShowcase({ mentors: [], totalRecords: 0 });
+  assert.match(empty.html, /Teacher profiles will appear here when available/);
+  assert.match(empty.html, /0 verified teachers/);
+  const failed = await renderAuthShowcase({ error: true });
+  assert.match(failed.html, /Teacher preview is unavailable/);
+  assert.match(failed.html, /Try again/);
+  assert.doesNotMatch(failed.html, /Asha Singh|42 verified teachers/);
+});
+
+test("authentication previews do not invent ratings or a missing teacher count", async () => {
+  const { html } = await renderAuthShowcase({ mentors: [{ ...mentor, total_rating: 0, rating_count: 0 }], totalRecords: null });
+  assert.match(html, /No ratings yet/);
+  assert.doesNotMatch(html, /42 verified teachers|0 ratings|4\.8/);
 });
