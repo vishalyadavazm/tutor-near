@@ -39,6 +39,7 @@ export interface StudentProfileRecord {
   created_t: string;
   modified_t: string;
   profile_pic: string | null;
+  banner?: string | null;
   gender: string;
   date_of_birth: string | null;
   about: string;
@@ -56,6 +57,7 @@ export interface StudentProfileRecord {
 
 export interface StudentProfilePayload {
   profile_pic?: File;
+  banner?: File;
   gender: string;
   date_of_birth?: string;
   about: string;
@@ -186,6 +188,9 @@ class StudentService {
     const formData = new FormData();
     if (payload.profile_pic) {
       formData.append("profile_pic", payload.profile_pic);
+    }
+    if (payload.banner) {
+      formData.append("banner", payload.banner);
     }
     formData.append("gender", payload.gender);
     if (payload.date_of_birth) {
