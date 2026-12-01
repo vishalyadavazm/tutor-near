@@ -21,6 +21,7 @@ import BackLink from "@/components/common/BackLink";
 import AuthService from "@/services/auth.service";
 import ContactModal from "@/components/shared/ContactModal";
 import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
+import MentorEnquiryStatus from "@/components/shared/MentorEnquiryStatus";
 import mentorService, { MentorComment, MentorDirectoryEntry } from "@/services/mentor.service";
 import { DisplayTeacher, formatExperience, toDisplayTeacherFromDirectory } from "@/utils/teacherDisplay";
 import { getIsTeacherSnapshot, subscribeToRoleChanges } from "@/utils/auth";
@@ -131,10 +132,14 @@ function AboutContactCard({
   about,
   onInquiry,
   isAvailable,
+  isContacted,
+  enquiryStatus,
 }: {
   about: string;
   onInquiry: () => void;
   isAvailable: boolean;
+  isContacted: boolean;
+  enquiryStatus: string | null;
 }) {
   return (
     <section className="rounded-xl border border-[#E6EBF2] bg-white p-4">
@@ -159,7 +164,7 @@ function AboutContactCard({
         <span className="font-semibold text-gray-700">Contact for rates</span>
       </div>
       <div className="mt-3 flex flex-col gap-2">
-        <TeacherEnquiryButton
+        {isContacted ? <MentorEnquiryStatus status={enquiryStatus} /> : <TeacherEnquiryButton
           isAvailable={isAvailable}
           type="button"
           onClick={onInquiry}
@@ -167,7 +172,7 @@ function AboutContactCard({
           style={{ background: ORANGE }}
         >
           Send Inquiry
-        </TeacherEnquiryButton>
+        </TeacherEnquiryButton>}
       </div>
     </section>
   );
@@ -358,8 +363,16 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
     .filter((recommended): recommended is DisplayTeacher => recommended !== null);
 
   function openContact() {
-    if (!teacher?.isAvailable) return;
+    if (!teacher?.isAvailable || profile?.is_mentor_contacted === true) return;
     setShowContact(true);
+  }
+
+  function handleMentorContacted(status: string | null) {
+    setProfile((current) => current ? { ...current, is_mentor_contacted: true, enquiry_status: status } : current);
+    // Keep the successful contact flag even if the status refresh fails.
+    void mentorService.getProfileById(teacherId).then((refreshed) => {
+      if (refreshed?.is_mentor_contacted === true) setProfile(refreshed);
+    }).catch(() => {});
   }
 
   async function refreshProfile() {
@@ -782,6 +795,8 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
               <AboutContactCard
                 about={teacher.about}
                 isAvailable={teacher.isAvailable}
+                isContacted={profile?.is_mentor_contacted === true}
+                enquiryStatus={profile?.enquiry_status ?? null}
                 onInquiry={openContact}
               />
             </div>
@@ -1143,6 +1158,8 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
               <AboutContactCard
                 about={teacher.about}
                 isAvailable={teacher.isAvailable}
+                isContacted={profile?.is_mentor_contacted === true}
+                enquiryStatus={profile?.enquiry_status ?? null}
                 onInquiry={openContact}
               />
               <MoreProfilesSidebar
@@ -1178,14 +1195,14 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
 
       {/* Floating CTA (mobile) */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-3 flex xl:hidden z-40">
-        <TeacherEnquiryButton
+        {profile?.is_mentor_contacted === true ? <MentorEnquiryStatus status={profile.enquiry_status} /> : <TeacherEnquiryButton
           isAvailable={teacher.isAvailable}
           onClick={openContact}
           className="w-full py-2.5 rounded-xl text-sm font-semibold text-white"
           style={{ background: ORANGE }}
         >
           Send Inquiry
-        </TeacherEnquiryButton>
+        </TeacherEnquiryButton>}
       </div>
       <div className="h-16 xl:hidden" />
 
@@ -1204,6 +1221,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
             tagline: [teacher.expertise, teacher.city].filter(Boolean).join(" · "),
           }}
           onClose={() => setShowContact(false)}
+          onContacted={handleMentorContacted}
         />
       )}
     </div>

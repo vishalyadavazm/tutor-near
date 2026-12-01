@@ -4,6 +4,7 @@ import { notifySuccess } from "@/lib/notifications";
 
 import Select from "@/components/ui/Select";
 import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
+import MentorEnquiryStatus from "@/components/shared/MentorEnquiryStatus";
 
 import { useState, useEffect, useRef } from "react";
 import { AiOutlineClose, AiOutlinePhone, AiOutlineUser, AiOutlineMail } from "react-icons/ai";
@@ -48,12 +49,14 @@ interface Teacher {
 interface Props {
   teacher: Teacher;
   onClose: () => void;
+  onContacted?: (status: string | null) => void;
 }
 
-export default function ContactModal({ teacher, onClose }: Props) {
+export default function ContactModal({ teacher, onClose, onContacted }: Props) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [availabilityChanged, setAvailabilityChanged] = useState(false);
+  const [existingEnquiry, setExistingEnquiry] = useState<{ status: string | null } | null>(null);
   const isAvailable = teacher.isAvailable && !availabilityChanged;
 
   const [name, setName]           = useState("");
@@ -67,6 +70,7 @@ export default function ContactModal({ teacher, onClose }: Props) {
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const submissionLock = useRef(false);
 
   /* close on Escape */
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function ContactModal({ teacher, onClose }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submissionLock.current || submitted || existingEnquiry) return;
     if (!isAvailable) {
       setErrors({ submit: "This teacher is currently unavailable for new enquiries." });
       return;
@@ -152,6 +157,7 @@ export default function ContactModal({ teacher, onClose }: Props) {
       return;
     }
     setErrors({});
+    submissionLock.current = true;
     setLoading(true);
     const enquiryMessage = [
       `Teacher: ${teacher.name}`,
@@ -161,8 +167,14 @@ export default function ContactModal({ teacher, onClose }: Props) {
     ].filter((line): line is string => line !== null).join("\n");
 
     try {
-      // Availability can change while the enquiry form is open.
+      // Contact and availability can change while the enquiry form is open.
       const latest = await mentorService.getProfileById(teacher.id);
+      if (latest?.is_mentor_contacted === true) {
+        const status = latest.enquiry_status ?? null;
+        setExistingEnquiry({ status });
+        onContacted?.(status);
+        return;
+      }
       if (!latest?.profile || latest.profile.is_available === false) {
         setAvailabilityChanged(true);
         setErrors({ submit: "This teacher is currently unavailable for new enquiries." });
@@ -179,11 +191,13 @@ export default function ContactModal({ teacher, onClose }: Props) {
         mentor: teacher.id,
       });
       setSubmitted(true);
+      onContacted?.(null);
     } catch (error) {
       setErrors({
         submit: error instanceof Error ? error.message : "Unable to send your enquiry.",
       });
     } finally {
+      submissionLock.current = false;
       setLoading(false);
     }
   }
@@ -255,6 +269,8 @@ export default function ContactModal({ teacher, onClose }: Props) {
               Done
             </button>
           </div>
+        ) : existingEnquiry ? (
+          <div className="space-y-4 p-6"><p className="text-sm text-gray-600">You have already sent an enquiry to this teacher.</p><MentorEnquiryStatus status={existingEnquiry.status} /></div>
         ) : (
           /* Form */
           <form onSubmit={handleSubmit} className="overflow-y-auto" style={{ maxHeight: "calc(90vh - 168px)" }}>

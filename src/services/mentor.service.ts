@@ -126,6 +126,8 @@ export interface MentorDirectoryEntry {
   total_rating: number;
   is_liked: boolean;
   is_rated: boolean;
+  is_mentor_contacted?: boolean;
+  enquiry_status?: string | null;
   email: string;
   phone: string;
   first_name: string | null;
