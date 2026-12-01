@@ -7,10 +7,14 @@ export const metadata: Metadata = {
   description: "Join TutorNear as a student, parent, or teacher and connect with the best tutors near you.",
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: {
+  searchParams: Promise<{ role?: string | string[] }>;
+}) {
+  const { role } = await searchParams;
+  const initialUserType = role === "student" || role === "teacher" ? role : null;
   return (
     <AuthLayout>
-      <RegisterForm />
+      <RegisterForm initialUserType={initialUserType} />
     </AuthLayout>
   );
 }

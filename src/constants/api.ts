@@ -13,6 +13,7 @@ export const API = {
   VERIFY_EMAIL_OTP: "/auth/verifyemailotp/",
   MENTOR_PROFILE: "/mentor/profile",
   MENTOR_ALL_PROFILES: "/mentor/all",
+  OPEN_MENTORS: "/open/mentors",
   MENTOR_VERIFY: "/mentor/verify",
   MENTOR_DOCUMENT: "/mentor/document",
   MENTOR_LIKE: "/mentor/likes",

@@ -60,6 +60,12 @@ export const removeRole = () => {
 
 export const redirectByRole = (router: { push: (path: string) => void }) => {
     const role = getRole();
+    const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+    // Only continue to teacher browsing routes; never accept an external redirect.
+    if (role !== "admin" && role !== "staff" && next && /^\/(?:student(?:\?|$)|teacher\/\d+(?:\?|$))/.test(next)) {
+        router.push(next);
+        return;
+    }
     if (role === "teacher") {
         router.push("/dashboard");
     } else if (role === "admin" || role === "staff") {

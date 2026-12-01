@@ -202,9 +202,9 @@ function OTPScreen({
 }
 
 // ── Main ──────────────────────────────────────────────────────
-export default function RegisterForm() {
+export default function RegisterForm({ initialUserType = null }: { initialUserType?: UserType | null }) {
   const router = useRouter();
-  const [userType, setUserType] = useState<UserType | null>(null);
+  const [userType, setUserType] = useState<UserType | null>(initialUserType);
   const [typeError, setTypeError] = useState(false);
   const [step, setStep] = useState<Step>("form");
   const [registeredEmail, setRegisteredEmail] = useState("");

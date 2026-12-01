@@ -1,4 +1,5 @@
 import type { MentorDirectoryEntry, MentorProfileRecord } from "@/services/mentor.service";
+import type { PublicMentorEntry } from "@/services/public-mentor.service";
 
 export interface DisplayTeacher {
   id: number;
@@ -120,6 +121,38 @@ export function toDisplayTeacherFromDirectory(entry: MentorDirectoryEntry): Disp
     reviewCount: entry.rating_count,
     isLiked: entry.is_liked,
     isRated: entry.is_rated,
+    totalLikes: entry.total_likes,
+  };
+}
+
+/** The open endpoint returns verified mentors with public fields only. */
+export function toDisplayTeacherFromPublic(entry: PublicMentorEntry): DisplayTeacher {
+  const p = entry.profile;
+  const name = [entry.first_name, entry.last_name].filter(Boolean).join(" ") || "Tutor";
+  const { bg, color } = getAvatarColors(entry.id);
+  return {
+    id: entry.id,
+    name,
+    initials: getInitials(name),
+    bg,
+    color,
+    photoUrl: p.profile_pic,
+    bannerUrl: p.banner,
+    expertise: p.expertise,
+    about: p.about,
+    city: p.city,
+    state: p.state,
+    country: "",
+    experienceYears: p.total_expierence_in_years,
+    courses: p.courses_can_teach.map((course) => course.name),
+    qualifications: p.highest_qualification.map((qualification) => qualification.name),
+    teachingModes: p.teaching_modes?.map((mode) => mode.name) ?? [],
+    verified: true,
+    isAvailable: p.is_available !== false,
+    rating: entry.rating_count > 0 ? entry.total_rating : null,
+    reviewCount: entry.rating_count,
+    isLiked: false,
+    isRated: false,
     totalLikes: entry.total_likes,
   };
 }
