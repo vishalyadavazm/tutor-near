@@ -260,6 +260,7 @@ export default function AdminTeacherVerification() {
                             <div><dt className="font-medium text-gray-700">Experience</dt><dd className="mt-1 text-gray-500">{formatExperience(profile.total_expierence_in_years)}</dd></div>
                             <div><dt className="font-medium text-gray-700">Location</dt><dd className="mt-1 text-gray-500">{[profile.city, profile.state, profile.country].filter(Boolean).join(", ") || "Not provided"}</dd></div>
                             <div><dt className="font-medium text-gray-700">Courses</dt><dd className="mt-1 text-gray-500">{profile.courses_can_teach?.map((course) => course.name).join(", ") || "Not provided"}</dd></div>
+                            <div><dt className="font-medium text-gray-700">Teaching modes</dt><dd className="mt-1 text-gray-500">{profile.teaching_modes?.map((mode) => mode.name).join(", ") || "Not provided"}</dd></div>
                             <div><dt className="font-medium text-gray-700">Qualifications</dt><dd className="mt-1 text-gray-500">{profile.highest_qualification?.map((item) => item.name).join(", ") || "Not provided"}</dd></div>
                             <div className="sm:col-span-2"><dt className="font-medium text-gray-700">About</dt><dd className="mt-1 whitespace-pre-wrap break-words text-gray-500">{profile.about || "Not provided"}</dd></div>
                           </dl>

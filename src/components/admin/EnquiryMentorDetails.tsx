@@ -32,6 +32,7 @@ export function MentorContactDetails({ mentor }: { mentor: MentorDirectoryEntry 
     { label: "Gender", value: profile?.gender },
     { label: "Date of birth", value: birthDate?.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) },
     { label: "Courses", value: profile?.courses_can_teach?.map((course) => course.name).join(", "), wide: true },
+    { label: "Teaching modes", value: profile?.teaching_modes?.map((mode) => mode.name).join(", "), wide: true },
     { label: "Qualifications", value: profile?.highest_qualification?.map((qualification) => qualification.name).join(", "), wide: true },
     { label: "About", value: profile?.about, wide: true },
   ];

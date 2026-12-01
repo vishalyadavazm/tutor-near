@@ -16,6 +16,7 @@ export interface DisplayTeacher {
   experienceYears: number | null;
   courses: string[];
   qualifications: string[];
+  teachingModes: string[];
   verified: boolean;
   isAvailable: boolean;
   rating: number | null;
@@ -77,6 +78,7 @@ export function toDisplayTeacher(
     experienceYears: p.total_expierence_in_years,
     courses: p.courses_can_teach.map((c) => c.name),
     qualifications: p.highest_qualification.map((id) => qualificationNamesById[id] ?? `Qualification #${id}`),
+    teachingModes: p.teaching_modes?.map((mode) => mode.name) ?? [],
     verified: p.is_verified === true,
     isAvailable: p.is_available !== false,
     rating: null,
@@ -111,6 +113,7 @@ export function toDisplayTeacherFromDirectory(entry: MentorDirectoryEntry): Disp
     experienceYears: p.total_expierence_in_years,
     courses: p.courses_can_teach.map((c) => c.name),
     qualifications: p.highest_qualification.map((q) => q.name),
+    teachingModes: p.teaching_modes?.map((mode) => mode.name) ?? [],
     verified: p.is_verified === true,
     isAvailable: p.is_available !== false,
     rating: entry.rating_count > 0 ? entry.total_rating : null,

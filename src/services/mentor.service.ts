@@ -19,12 +19,28 @@ export interface DocumentNameOption {
   name: string;
 }
 
+export interface TeachingModeOption {
+  id: number;
+  name: string;
+}
+
+export type ReferenceLookupType = "courses" | "qualifications" | "teaching-modes";
+export type ReferenceLookupRecord = CourseOption | QualificationOption | TeachingModeOption;
+
+export interface ReferenceLookupPage {
+  records: ReferenceLookupRecord[];
+  page: number;
+  perPage: number;
+  moreRecords: boolean;
+  totalRecords: number | null;
+}
+
 interface ListResponse<T> {
   data: T[];
 }
 
 interface PaginatedListResponse<T> extends ListResponse<T> {
-  info: { page: number; per_page: number; more_records: boolean };
+  info: { page: number; per_page: number; more_records: boolean; total_records?: number };
 }
 
 export interface MentorProfileUserRef {
@@ -65,6 +81,7 @@ export interface MentorProfileRecord {
   user: MentorProfileBasicUser;
   identity_verification_name: DocumentNameOption | null;
   courses_can_teach: CourseOption[];
+  teaching_modes?: TeachingModeOption[];
   highest_qualification: number[];
 }
 
@@ -99,6 +116,7 @@ export interface MentorAllProfile {
   user: number;
   identity_verification_name: DocumentNameOption | null;
   courses_can_teach: CourseOption[];
+  teaching_modes?: TeachingModeOption[];
   highest_qualification: MentorAllQualification[];
 }
 
@@ -147,6 +165,8 @@ interface MentorCommentListResponse {
 }
 
 export interface MentorProfilePayload {
+  teaching_modes?: number[];
+  is_available?: boolean;
   profile_pic?: File;
   banner?: File;
   gender: string;
@@ -185,6 +205,28 @@ class MentorService {
     basicUser: MentorProfileBasicUser | null;
   }> | null = null;
 
+  async getReferencePage(type: ReferenceLookupType, page = 1, signal?: AbortSignal, search = ""): Promise<ReferenceLookupPage> {
+    const endpoints = {
+      courses: API.COMMON_COURSES,
+      qualifications: API.COMMON_QUALIFICATION,
+      "teaching-modes": API.COMMON_TEACHING_MODE,
+    };
+    const query = search.trim();
+    if (/[:,]/.test(query)) throw new Error("Search for one name without commas or colons.");
+    const field = type === "qualifications" ? "degree_name" : "name";
+    const response = await api.get<PaginatedListResponse<ReferenceLookupRecord>>(endpoints[type], {
+      params: { page, per_page: 10, sort: "id", ...(query ? { filter: `${field}:contains:${query}` } : {}) }, signal,
+    });
+    const { data, info } = response.data;
+    return {
+      records: data,
+      page: info.page,
+      perPage: info.per_page,
+      moreRecords: info.more_records,
+      totalRecords: info.total_records ?? null,
+    };
+  }
+
   async getQualifications(): Promise<QualificationOption[]> {
     const res = await api.get<ListResponse<QualificationOption>>(API.COMMON_QUALIFICATION);
     return res.data.data;
@@ -198,6 +240,41 @@ class MentorService {
   async getCourses(): Promise<CourseOption[]> {
     const res = await api.get<ListResponse<CourseOption>>(API.COMMON_COURSES);
     return res.data.data;
+  }
+
+  async getTeachingModes(signal?: AbortSignal): Promise<TeachingModeOption[]> {
+    const records: TeachingModeOption[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await api.get<PaginatedListResponse<TeachingModeOption>>(API.COMMON_TEACHING_MODE, {
+        params: { page, per_page: 200, sort: "id" }, signal,
+      });
+      records.push(...response.data.data);
+      if (!response.data.info.more_records || response.data.data.length === 0) return records;
+    }
+  }
+
+  async createTeachingMode(payload: { name: string }): Promise<void> {
+    try {
+      await api.post(API.COMMON_TEACHING_MODE, payload);
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Unable to create teaching mode."));
+    }
+  }
+
+  async updateTeachingMode(id: number, payload: { name: string }): Promise<void> {
+    try {
+      await api.patch(`${API.COMMON_TEACHING_MODE}/${id}`, payload);
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Unable to update teaching mode."));
+    }
+  }
+
+  async deleteTeachingMode(id: number): Promise<void> {
+    try {
+      await api.delete(`${API.COMMON_TEACHING_MODE}/${id}`);
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Unable to delete teaching mode."));
+    }
   }
 
   async createCourse(payload: { name: string; description: string }): Promise<void> {
@@ -394,8 +471,12 @@ class MentorService {
     formData.append("total_expierence_in_years", String(payload.total_expierence_in_years));
     formData.append("expertise", payload.expertise);
     formData.append("about", payload.about);
+    if (payload.is_available !== undefined) {
+      formData.append("is_available", String(payload.is_available));
+    }
     payload.courses_can_teach.forEach((id) => formData.append("courses_can_teach", String(id)));
     payload.highest_qualification.forEach((id) => formData.append("highest_qualification", String(id)));
+    payload.teaching_modes?.forEach((id) => formData.append("teaching_modes", String(id)));
     if (payload.identity_verification) {
       formData.append("identity_verification", payload.identity_verification);
     }
@@ -418,9 +499,20 @@ class MentorService {
 
   async updateProfile(id: number, payload: MentorProfilePayload) {
     try {
+      // An empty multipart list has no keys and would leave existing modes unchanged.
+      // Use a JSON array to explicitly clear it, as specified by the API.
+      const clearModes = payload.teaching_modes?.length === 0;
+      const hasFiles = !!(payload.profile_pic || payload.banner || payload.identity_verification);
+      if (clearModes && !hasFiles) {
+        const res = await api.patch(`${API.MENTOR_PROFILE}/${id}`, payload);
+        return res.data;
+      }
       const res = await api.patch(`${API.MENTOR_PROFILE}/${id}`, this.buildProfileFormData(payload), {
         headers: { "Content-Type": "multipart/form-data" },
       });
+      if (clearModes) {
+        await api.patch(`${API.MENTOR_PROFILE}/${id}`, { teaching_modes: [] });
+      }
       return res.data;
     } catch (error) {
       throw new Error(extractErrorMessage(error, "Unable to update profile."));

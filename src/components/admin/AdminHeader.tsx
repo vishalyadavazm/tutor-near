@@ -13,6 +13,7 @@ const sections: Record<string, string> = {
   "/admin/enquiries": "Enquiry management",
   "/admin/enquiry-statuses": "Enquiry statuses",
   "/admin/courses": "Courses management",
+  "/admin/teaching-modes": "Teaching modes management",
   "/admin/qualifications": "Qualifications management",
   "/admin/profile": "My profile",
 };

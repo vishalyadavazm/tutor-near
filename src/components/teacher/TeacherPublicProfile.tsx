@@ -563,6 +563,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
     { icon: "📚", label: "Courses", value: teacher.courses.length > 0 ? teacher.courses.join(", ") : "Not specified" },
     { icon: "🏫", label: "Qualification", value: teacher.qualifications.length > 0 ? teacher.qualifications.join(", ") : "Not specified" },
     { icon: "🌐", label: "Location", value: [teacher.city, teacher.state].filter(Boolean).join(", ") || "Not specified" },
+    ...(teacher.teachingModes.length > 0 ? [{ icon: "📍", label: "Teaching modes", value: teacher.teachingModes.join(", ") }] : []),
   ];
 
   return (

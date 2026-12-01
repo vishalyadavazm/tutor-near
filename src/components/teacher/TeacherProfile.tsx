@@ -32,6 +32,7 @@ import mentorService, {
   QualificationOption,
   DocumentNameOption,
   MentorProfileRecord,
+  TeachingModeOption,
 } from "@/services/mentor.service";
 
 const NAVY = "#15213D";
@@ -114,6 +115,7 @@ function IdTagSelector({
                 key={opt.id}
                 type="button"
                 onClick={() => onToggle(opt.id)}
+                aria-pressed={on}
                 className="px-3 py-1.5 rounded-xl text-xs font-medium border transition-all duration-150"
                 style={
                   on
@@ -273,6 +275,7 @@ export default function TeacherProfile() {
   const [totalExperience, setTotalExperience] = useState("");
   const [expertise, setExpertise] = useState("");
   const [about, setAbout] = useState("");
+  const [isAvailable, setIsAvailable] = useState(true);
   const [tempAddress, setTempAddress] = useState("");
   const [permanentAddress, setPermanentAddress] = useState("");
   const [city, setCity] = useState("");
@@ -280,6 +283,7 @@ export default function TeacherProfile() {
   const [country, setCountry] = useState("India");
   const [courseIds, setCourseIds] = useState<number[]>([]);
   const [qualificationIds, setQualificationIds] = useState<number[]>([]);
+  const [teachingModeIds, setTeachingModeIds] = useState<number[]>([]);
 
   /* Optional identity verification */
   const [identityFile, setIdentityFile] = useState<File | null>(null);
@@ -289,6 +293,10 @@ export default function TeacherProfile() {
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [qualificationOptions, setQualificationOptions] = useState<QualificationOption[]>([]);
   const [documentNames, setDocumentNames] = useState<DocumentNameOption[]>([]);
+  const [teachingModes, setTeachingModes] = useState<TeachingModeOption[]>([]);
+  const [teachingModesError, setTeachingModesError] = useState("");
+  const [teachingModesLoading, setTeachingModesLoading] = useState(true);
+  const [teachingModesRevision, setTeachingModesRevision] = useState(0);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState<string | null>(null);
 
@@ -321,6 +329,7 @@ export default function TeacherProfile() {
           );
           setExpertise(existing.expertise || "");
           setAbout(existing.about || "");
+          setIsAvailable(existing.is_available !== false);
           setTempAddress(existing.temp_address || "");
           setPermanentAddress(existing.permanent_address || "");
           setCity(existing.city || "");
@@ -328,6 +337,7 @@ export default function TeacherProfile() {
           setCountry(existing.country || "India");
           setCourseIds(existing.courses_can_teach.map((c) => c.id));
           setQualificationIds(existing.highest_qualification);
+          setTeachingModeIds(existing.teaching_modes?.map((mode) => mode.id) ?? []);
           setIdentityDocId(existing.identity_verification_name?.id);
           if (existing.profile_pic) setPhotoUrl(existing.profile_pic);
           if (existing.banner) setBannerUrl(existing.banner);
@@ -351,6 +361,24 @@ export default function TeacherProfile() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadModes() {
+      setTeachingModesLoading(true);
+      setTeachingModesError("");
+      try {
+        const modes = await mentorService.getTeachingModes(controller.signal);
+        if (!controller.signal.aborted) setTeachingModes(modes);
+      } catch (error) {
+        if (!controller.signal.aborted) setTeachingModesError(error instanceof Error ? error.message : "Unable to load teaching modes.");
+      } finally {
+        if (!controller.signal.aborted) setTeachingModesLoading(false);
+      }
+    }
+    void loadModes();
+    return () => controller.abort();
+  }, [teachingModesRevision]);
 
   /* Computed */
   const hasExistingPhoto = !!existingProfile?.profile_pic;
@@ -463,6 +491,9 @@ export default function TeacherProfile() {
         total_expierence_in_years: Number(totalExperience),
         expertise,
         about,
+        is_available: isAvailable,
+        // Preserve the saved list if the lookup could not be loaded.
+        teaching_modes: teachingModesLoading || teachingModesError ? undefined : teachingModeIds,
         courses_can_teach: courseIds,
         highest_qualification: qualificationIds,
         identity_verification: identityFile ?? undefined,
@@ -760,6 +791,27 @@ export default function TeacherProfile() {
 
             {/* ── Teaching Details ── */}
             <SectionCard icon={<MdOutlineWork className="w-4 h-4" />} title="Teaching Details">
+              <div className="mb-5 w-fit max-w-full">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg py-1">
+                  <input
+                    type="checkbox"
+                    name="is_available"
+                    checked={isAvailable}
+                    onChange={(event) => setIsAvailable(event.target.checked)}
+                    disabled={loadingProfile || saving}
+                    aria-describedby="teacher-availability-help"
+                    className="h-4 w-4 shrink-0 rounded border-gray-300 accent-brand-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange disabled:cursor-not-allowed"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-brand-navy">Currently available to teach</span>
+                    <span id="teacher-availability-help" className="mt-0.5 block text-xs text-gray-500">
+                      {isAvailable
+                        ? "You’re available."
+                        : "You’re unavailable."}
+                    </span>
+                  </span>
+                </label>
+              </div>
               <div className="mb-5">
                 <Field
                   label="Expertise"
@@ -785,6 +837,23 @@ export default function TeacherProfile() {
                 loading={loadingOptions}
                 error={coursesError}
               />
+              <fieldset disabled={saving || loadingProfile || teachingModesLoading || !!teachingModesError} className="mt-5 disabled:opacity-60">
+                <legend className="mb-2 text-xs font-medium text-gray-700">Teaching modes (optional)</legend>
+                <IdTagSelector
+                  options={[
+                    ...teachingModes.map((mode) => ({ id: mode.id, label: mode.name })),
+                    ...(existingProfile?.teaching_modes ?? [])
+                      .filter((mode) => !teachingModes.some((option) => option.id === mode.id))
+                      .map((mode) => ({ id: mode.id, label: mode.name })),
+                  ]}
+                  selected={teachingModeIds}
+                  onToggle={(id) => toggleId(teachingModeIds, id, setTeachingModeIds)}
+                  loading={teachingModesLoading}
+                  emptyText="No teaching modes available"
+                />
+                <p className="mt-2 text-[11px] text-gray-400">Select where you teach. You can choose more than one.</p>
+              </fieldset>
+              {teachingModesError && <p role="alert" className="mt-2 text-xs text-red-600">{teachingModesError} <button type="button" disabled={saving} onClick={() => setTeachingModesRevision((value) => value + 1)} className="font-medium underline">Try again</button></p>}
             </SectionCard>
 
             {/* ── Location ── */}

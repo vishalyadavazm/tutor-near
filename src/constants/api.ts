@@ -24,6 +24,7 @@ export const API = {
   COMMON_QUALIFICATION: "/common/qualification",
   COMMON_DOCUMENT_NAME: "/common/documentname",
   COMMON_COURSES: "/common/courses",
+  COMMON_TEACHING_MODE: "/common/teachingmode",
   ENQUIRY: "/enquiry/enquirys",
   ENQUIRY_STATUS: "/enquiry/enquiry_status",
   ENQUIRY_HISTORY: "/enquiry/enquiry_history",
