@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildMentorDirectoryParams, POPULAR_MENTOR_SORT } from "../src/lib/mentor-directory.ts";
+import { buildMentorDirectoryParams, MENTOR_SEARCH_FIELDS, MENTOR_LOCATION_FIELDS, POPULAR_MENTOR_SORT } from "../src/lib/mentor-directory.ts";
 
 const defaults = {
   searchField: "course",
@@ -62,5 +62,20 @@ test("query delimiters cannot introduce additional filter conditions", () => {
     assert.throws(() => buildMentorDirectoryParams({ ...defaults, searchText: value }), /commas or colons/);
     assert.throws(() => buildMentorDirectoryParams({ ...defaults, city: value }), /commas or colons/);
     assert.throws(() => buildMentorDirectoryParams({ ...defaults, courses: [value] }), /commas or colons/);
+  }
+});
+
+test("student dropdowns offer Course, First name and Last name without combined search", () => {
+  assert.deepEqual(MENTOR_SEARCH_FIELDS.map((field) => field.label), ["Course", "First name", "Last name"]);
+  assert.deepEqual(MENTOR_LOCATION_FIELDS.map((field) => field.label), ["City", "State"]);
+});
+
+test("each search selection combines with the chosen state in one backend query", () => {
+  for (const searchField of ["course", "first_name", "last_name"]) {
+    const params = buildMentorDirectoryParams({ ...defaults, searchField, searchText: " Physics ", locationField: "state", city: " Odisha " }, 3);
+    assert.equal(params.filter, `${searchField}:contains:Physics,state:contains:Odisha`);
+    assert.equal(params.per_page, 12);
+    assert.equal(params.page, 3);
+    assert.equal(params.sort, "id");
   }
 });

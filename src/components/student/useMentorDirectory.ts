@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 import mentorService, { type MentorDirectoryEntry } from "@/services/mentor.service";
-import {
-  buildMentorDirectoryParams,
-  type MentorDirectoryFilters,
-} from "@/lib/mentor-directory";
+import { buildMentorDirectoryParams, type MentorDirectoryFilters } from "@/lib/mentor-directory";
 
 interface DirectoryResponse {
   key: string;
@@ -28,7 +25,7 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
 
   useEffect(() => {
     const controller = new AbortController();
-    // Debounce typing and cancel requests superseded by newer filters.
+    // Wait 500 ms after typing stops and cancel requests superseded by newer filters.
     const timer = window.setTimeout(async () => {
       try {
         const params = buildMentorDirectoryParams(JSON.parse(filterKey), page);
@@ -46,7 +43,7 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
           });
         }
       }
-    }, 300);
+    }, 500);
     return () => {
       window.clearTimeout(timer);
       controller.abort();

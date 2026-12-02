@@ -1,11 +1,16 @@
 export const MENTOR_SEARCH_FIELDS = [
-  { value: "course", label: "Course or class", placeholder: "Search courses or classes..." },
-  { value: "expertise", label: "Skill or subject", placeholder: "Search skills or subjects..." },
-  { value: "first_name", label: "Tutor first name", placeholder: "Search tutor first names..." },
-  { value: "last_name", label: "Tutor last name", placeholder: "Search tutor last names..." },
+  { value: "course", label: "Course", placeholder: "Search courses..." },
+  { value: "first_name", label: "First name", placeholder: "Search first names..." },
+  { value: "last_name", label: "Last name", placeholder: "Search last names..." },
 ] as const;
 
-export type MentorSearchField = typeof MENTOR_SEARCH_FIELDS[number]["value"];
+export const MENTOR_LOCATION_FIELDS = [
+  { value: "city", label: "City", placeholder: "Search city..." },
+  { value: "state", label: "State", placeholder: "Search state..." },
+] as const;
+
+export type MentorLocationField = typeof MENTOR_LOCATION_FIELDS[number]["value"];
+export type MentorSearchField = typeof MENTOR_SEARCH_FIELDS[number]["value"] | "expertise";
 export type MentorSort = "relevant" | "popular" | "exp" | "name";
 
 export const POPULAR_MENTOR_SORT = "-total_likes,id";
@@ -21,6 +26,7 @@ export interface MentorDirectoryFilters {
   searchField: MentorSearchField;
   searchText: string;
   city: string;
+  locationField?: MentorLocationField;
   courses: string[];
   experience: string;
   sort: MentorSort;
@@ -55,8 +61,10 @@ export function buildMentorDirectoryParams(
   const conditions: string[] = [];
   const search = filters.searchText.trim();
   const city = filters.city.trim();
-  if (search) conditions.push(`${filters.searchField}:contains:${filterValue(search)}`);
-  if (city) conditions.push(`city:contains:${filterValue(city)}`);
+  if (search) {
+    conditions.push(`${filters.searchField}:contains:${filterValue(search)}`);
+  }
+  if (city) conditions.push(`${filters.locationField ?? "city"}:contains:${filterValue(city)}`);
   for (const course of filters.courses) {
     conditions.push(`course:eq:${filterValue(course)}`);
   }

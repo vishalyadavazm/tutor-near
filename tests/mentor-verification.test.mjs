@@ -5,6 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { API } from "../src/constants/api.ts";
 import { buildMentorVerificationParams } from "../src/lib/mentor-verification.ts";
+import { buildMentorDirectoryParams } from "../src/lib/mentor-directory.ts";
 import { toDisplayTeacher, toDisplayTeacherFromDirectory } from "../src/utils/teacherDisplay.ts";
 
 const query = { status: "pending", searchField: "first_name", search: "", page: 1 };
@@ -69,6 +70,24 @@ function serviceWithApi(api) {
   });
   return exports.default;
 }
+
+test("first-name and last-name searches each make one paginated backend request", async () => {
+  const calls = [];
+  const controller = new AbortController();
+  const service = serviceWithApi({ get: async (path, options) => {
+    calls.push({ path, options });
+    return { data: { data: [], info: { more_records: false } } };
+  } });
+  for (const searchField of ["first_name", "last_name"]) {
+    const params = buildMentorDirectoryParams({ searchField, searchText: "Singh", city: "Delhi", locationField: "state", courses: [], experience: "", sort: "relevant" }, 2);
+    await service.getDirectoryPage(params, controller.signal);
+    assert.equal(calls.length, searchField === "first_name" ? 1 : 2);
+    assert.equal(calls.at(-1).path, "/mentor/all");
+    assert.equal(calls.at(-1).options.params.filter, `${searchField}:contains:Singh,state:contains:Delhi`);
+    assert.equal(calls.at(-1).options.params.page, 2);
+    assert.equal(calls.at(-1).options.signal, controller.signal);
+  }
+});
 
 test("verify and unverify PATCH the mentor user endpoint with a boolean body", async () => {
   const requests = [];

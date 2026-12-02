@@ -34,6 +34,8 @@ import useMentorDirectory from "@/components/student/useMentorDirectory";
 import {
   MENTOR_EXPERIENCE_BUCKETS,
   MENTOR_SEARCH_FIELDS,
+  MENTOR_LOCATION_FIELDS,
+  type MentorLocationField,
   type MentorSearchField,
   type MentorSort,
 } from "@/lib/mentor-directory";
@@ -470,6 +472,7 @@ export default function StudentHome({
   const [searchField, setSearchField] = useState<MentorSearchField>("course");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [cityFilter, setCityFilter] = useState(initialCity);
+  const [locationField, setLocationField] = useState<MentorLocationField>("city");
   const [courseFilters, setCourseFilters] = useState<string[]>([]);
   const [expBucket, setExpBucket] = useState("");
   const [sortBy, setSortBy] = useState<MentorSort>("relevant");
@@ -479,6 +482,7 @@ export default function StudentHome({
     searchField,
     searchText,
     city: cityFilter,
+    locationField,
     courses: courseFilters,
     experience: expBucket,
     sort: sortBy,
@@ -709,13 +713,14 @@ export default function StudentHome({
       </FilterSection>
 
       {/* City */}
-      <FilterSection title="City">
+      <FilterSection title="Location">
+        <Select aria-label="Location search field" value={locationField} onValueChange={(value) => setLocationField(value as MentorLocationField)} options={MENTOR_LOCATION_FIELDS} compact className="mb-2 w-full" />
         <input
           type="search"
-          aria-label="Filter tutors by city"
+          aria-label={`Filter tutors by ${locationField}`}
           value={cityFilter}
           onChange={(event) => setCityFilter(event.target.value)}
-          placeholder="Search any city..."
+          placeholder={locationField === "state" ? "Search any state..." : "Search any city..."}
           className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-orange-400"
         />
       </FilterSection>
@@ -812,13 +817,14 @@ export default function StudentHome({
               onValueChange={(value) => setSearchField(value as MentorSearchField)}
               options={MENTOR_SEARCH_FIELDS}
               variant="plain"
-              className="w-full shrink-0 text-xs sm:w-40"
+              className="w-full shrink-0 text-xs sm:w-32"
             />
             <AiOutlineSearch className="w-4 h-4 text-gray-400 shrink-0" />
             <input
               ref={searchInputRef}
               type="search"
               aria-label="Search tutors"
+              maxLength={100}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={MENTOR_SEARCH_FIELDS.find((field) => field.value === searchField)?.placeholder}
@@ -839,15 +845,16 @@ export default function StudentHome({
             )}
           </div>
 
-          {/* City */}
-          <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs text-gray-600 transition-colors hover:border-orange-300 sm:flex sm:px-3 sm:text-sm">
+          {/* Location search; also available in the filter panel on smaller screens. */}
+          <div className="hidden shrink-0 items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 transition-colors hover:border-orange-300 lg:flex">
             <AiOutlineEnvironment className="w-4 h-4 text-sky-700 shrink-0" />
+            <Select aria-label="Search location by" value={locationField} onValueChange={(value) => setLocationField(value as MentorLocationField)} options={MENTOR_LOCATION_FIELDS} variant="plain" className="w-20 shrink-0" />
             <input
               type="search"
-              aria-label="Search tutors by city"
+              aria-label={`Search tutors by ${locationField}`}
               value={cityFilter}
               onChange={(event) => setCityFilter(event.target.value)}
-              placeholder="Search city..."
+              placeholder={MENTOR_LOCATION_FIELDS.find((field) => field.value === locationField)?.placeholder}
               className="w-24 bg-transparent text-sm outline-none sm:w-32"
             />
           </div>
@@ -936,7 +943,7 @@ export default function StudentHome({
                 </span>
               </h1>
               <p className="text-sm text-gray-500 mt-0.5">
-                {cityFilter.trim() ? `In ${cityFilter.trim()}` : "All cities"}
+                {cityFilter.trim() ? `${locationField === "state" ? "State" : "City"}: ${cityFilter.trim()}` : locationField === "state" ? "All states" : "All cities"}
                 {courseFilters.length > 0 ? ` · ${courseFilters.join(", ")}` : ""}
               </p>
             </div>
