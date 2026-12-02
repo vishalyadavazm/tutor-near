@@ -22,7 +22,8 @@ function components(role = "admin") {
     require(name) {
       if (name === "react") return { ...React, useSyncExternalStore: () => role };
       if (name === "react/jsx-runtime") return jsxRuntime;
-      if (name === "react-icons/fi") return { FiChevronDown: () => null };
+      if (name === "react-dom") return { createPortal: (children) => children };
+      if (name === "react-icons/fi") return { FiExternalLink: () => null, FiX: () => null };
       if (name === "axios") return { isAxiosError: () => false };
       if (name === "@/services/mentor.service") return {};
       if (name === "@/lib/api-error") return { getApiErrorMessage };
@@ -65,12 +66,76 @@ test("a mentor without a profile still has their account contact details", () =>
   assert.doesNotMatch(html, /Verified mentor/);
 });
 
-test("admin enquiries provide a collapsed mentor-details control", () => {
+test("admin enquiries provide a closed mentor-details popup trigger", () => {
   const { default: EnquiryMentorDetails } = components("admin");
   const html = renderToStaticMarkup(React.createElement(EnquiryMentorDetails, { mentor: { id: 24, name: "Suresh Iyer" } }));
   assert.match(html, /View mentor details/);
   assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /aria-haspopup="dialog"/);
   assert.doesNotMatch(html, /12 Civil Lines/);
+});
+
+test("mentor popup loads on demand, uses an overlay and closes with Escape", async () => {
+  const exports = {};
+  const states = [];
+  let cursor = 0;
+  let effects = [];
+  let fetches = 0;
+  let restoredFocus = false;
+  let portalTarget;
+  const listeners = new Map();
+  class MockElement { focus() { restoredFocus = true; } }
+  const document = { body: { style: { overflow: "auto" } }, activeElement: new MockElement(), addEventListener: (event, handler) => listeners.set(event, handler), removeEventListener: (event) => listeners.delete(event) };
+  vm.runInNewContext(compiled, {
+    exports, document, HTMLElement: MockElement, AbortController,
+    require(name) {
+      if (name === "react") return {
+        ...React, useSyncExternalStore: () => "admin",
+        useState(initial) {
+          const index = cursor++;
+          if (!(index in states)) states[index] = initial;
+          return [states[index], (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
+        },
+        useRef(initial) { const index = cursor++; if (!(index in states)) states[index] = { current: initial }; return states[index]; },
+        useId() { const index = cursor++; return `popup-${index}`; },
+        useEffect(effect) { effects.push(effect); },
+      };
+      if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name === "react-dom") return { createPortal: (children, target) => { portalTarget = target; return children; } };
+      if (name === "react-icons/fi") return { FiExternalLink: () => null, FiX: () => null };
+      if (name === "axios") return { isAxiosError: () => false };
+      if (name === "@/services/mentor.service") return { async getProfileById(id) { assert.equal(id, 24); fetches += 1; return mentor; } };
+      if (name === "@/lib/api-error") return { getApiErrorMessage };
+      if (name === "@/lib/calendar") return { parseCalendarDate };
+      if (name === "@/utils/teacherDisplay") return { formatExperience };
+      if (name === "@/utils/auth") return {};
+      throw new Error(name);
+    },
+  });
+  function render() {
+    cursor = 0; effects = [];
+    const disclosure = exports.default({ mentor: { id: 24, name: "Suresh Iyer" } });
+    return disclosure.type(disclosure.props);
+  }
+  const closed = render();
+  effects.forEach((effect) => effect());
+  assert.equal(fetches, 0);
+  closed.props.children[0].props.onClick();
+  const loading = render();
+  assert.match(renderToStaticMarkup(loading), /role="dialog"/);
+  assert.equal(portalTarget, document.body);
+  const cleanups = effects.map((effect) => effect()).filter(Boolean);
+  assert.equal(document.body.style.overflow, "hidden");
+  await new Promise((resolve) => setImmediate(resolve));
+  const loaded = render();
+  assert.equal(fetches, 1);
+  assert.match(renderToStaticMarkup(loaded), /12 Civil Lines/);
+  assert.match(renderToStaticMarkup(loaded), /Close mentor details/);
+  listeners.get("keydown")({ key: "Escape", preventDefault() {} });
+  assert.doesNotMatch(renderToStaticMarkup(render()), /role="dialog"|12 Civil Lines/);
+  cleanups.forEach((cleanup) => cleanup());
+  assert.equal(document.body.style.overflow, "auto");
+  assert.equal(restoredFocus, true);
 });
 
 test("private mentor-details controls are hidden for staff, students, and signed-out users", () => {

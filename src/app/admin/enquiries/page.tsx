@@ -187,7 +187,6 @@ export default function AdminEnquiriesPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold" style={{ color: ORANGE }}>ADMINISTRATION</p>
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl" style={{ color: NAVY }}>
               Enquiries
             </h1>
@@ -219,8 +218,9 @@ export default function AdminEnquiriesPage() {
           </div>
         </div>
 
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="border-b border-gray-100 px-5 pt-4">
+        <section className="space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div className="border-b border-gray-100 px-5 py-4">
             <Select aria-label="Filter enquiries by status" value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }} options={[{ value: "", label: "All statuses" }, ...statuses.map((status) => ({ value: status.id, label: status.name }))]} className="max-w-xs" />
             {statusError && <p role="alert" className="mt-2 text-sm text-red-600">{statusError} Use Refresh to retry.</p>}
             {searchError && <p role="alert" className="mt-2 text-sm text-red-600">{searchError}</p>}
@@ -290,6 +290,7 @@ export default function AdminEnquiriesPage() {
               {loading ? "Loading…" : `${enquiries.length} on this page`}
             </span>
           </div>
+          </div>
 
           {error ? (
             <div className="m-5 rounded-xl border border-red-200 bg-red-50 p-4" role="alert">
@@ -316,20 +317,24 @@ export default function AdminEnquiriesPage() {
               <p className="mt-1 text-sm text-gray-500">New enquiries will appear here.</p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="space-y-5">
               {enquiries.map((enquiry) => (
-                <article key={enquiry.id} className="px-5 py-5 transition-colors hover:bg-gray-50/70">
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row">
+                <article key={enquiry.id} aria-labelledby={`enquiry-${enquiry.id}-heading`} className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-5 shadow-sm transition-colors hover:border-brand-orange/30 sm:px-6">
+                  <div className="-mx-5 -mt-5 mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-brand-orange/10 bg-brand-orange/5 px-5 py-3 sm:-mx-6 sm:px-6">
+                    <p className="rounded-lg border border-brand-orange/15 bg-white px-2.5 py-1 text-xs font-semibold text-brand-navy">Enquiry #{enquiry.id}</p>
+                    <p className="inline-flex items-center gap-1.5 text-xs text-gray-500"><AiOutlineClockCircle />{formatCreatedAt(enquiry.created_t ?? enquiry.created_at)}</p>
+                  </div>
+                  <div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-gray-900">{enquiry.name}</h3>
+                        <h3 id={`enquiry-${enquiry.id}-heading`} className="text-base font-semibold text-brand-navy">{enquiry.name}</h3>
                         <EnquiryStatusBadge status={enquiry.status} />
                         {enquiry.is_transferred && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Transferred</span>}
-                        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium capitalize text-blue-700">
+                        <span className="rounded-full bg-brand-lavender px-2.5 py-1 text-xs font-medium capitalize text-brand-navy">
                           {enquiry.enquirer_type}
                         </span>
                         {enquiry.mentor?.name && (
-                          <span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-medium text-purple-700">
+                          <span className="rounded-full bg-brand-orange/5 px-2.5 py-1 text-xs font-medium text-brand-orange">
                             Mentor: {enquiry.mentor.name}
                           </span>
                         )}
@@ -342,29 +347,26 @@ export default function AdminEnquiriesPage() {
                         {enquiry.phone}
                       </a> : <p className="mt-2 text-xs text-gray-500">Phone not provided</p>}
                     </div>
-                    <p className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
-                      <AiOutlineClockCircle />
-                      {formatCreatedAt(enquiry.created_t ?? enquiry.created_at)}
-                    </p>
                   </div>
-                  {enquiry.mentor && <EnquiryMentorDetails mentor={enquiry.mentor} />}
+                  {(enquiry.subject_of_interest || enquiry.class_of_interest) && <p className="mt-3 text-xs text-gray-500">{[enquiry.subject_of_interest, enquiry.class_of_interest].filter(Boolean).join(" · ")}</p>}
                   {role === "admin" && (
-                    <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <details className="group mt-4 rounded-xl border border-brand-orange/10 bg-brand-orange/[0.03] p-4">
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                        <span>
+                          <span className="block text-xs font-semibold text-brand-navy">
                             Assignment
-                          </p>
-                          <p className="mt-1 text-sm text-gray-700">
+                          </span>
+                          <span className="mt-1 block text-sm text-gray-700">
                             {enquiry.assigned_to?.name
                               ? `Assigned to ${enquiry.assigned_to.name}`
                               : "Not assigned to staff"}
-                          </p>
-                        </div>
+                          </span>
+                        </span>
                         {staffLoading && (
                           <span className="text-xs text-gray-500">Loading staff...</span>
                         )}
-                      </div>
+                        <span className="text-xs font-semibold text-brand-orange">{enquiry.assigned_to ? "Change assignment" : "Assign staff"}<span className="ml-1 inline-block transition-transform group-open:rotate-180" aria-hidden="true">⌄</span></span>
+                      </summary>
 
                       {staffError ? (
                         <p role="alert" className="mt-3 text-sm text-red-600">
@@ -444,10 +446,10 @@ export default function AdminEnquiriesPage() {
                           {assignmentErrors[String(enquiry.id)]}
                         </p>
                       )}
-                    </div>
+                    </details>
                   )}
-                  <div className="mt-4 rounded-xl bg-gray-50 px-4 py-3">
-                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  <div className="mt-4 rounded-xl bg-[#F8F9FC] px-4 py-3">
+                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-brand-navy">
                       <AiOutlineUser />
                       Message
                     </p>
@@ -455,14 +457,17 @@ export default function AdminEnquiriesPage() {
                       {enquiry.message}
                     </p>
                   </div>
-                  <Link href={`/admin/enquiries/${enquiry.id}`} className="mt-4 inline-block text-sm font-semibold text-brand-orange hover:underline">{enquiry.is_transferred ? "View enquiry & history" : "Manage enquiry & history"} →</Link>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                    <Link href={`/admin/enquiries/${enquiry.id}`} className="inline-flex items-center gap-2 rounded-xl bg-brand-orange px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90">{enquiry.is_transferred ? "View enquiry & history" : "Manage enquiry & history"} →</Link>
+                    {enquiry.mentor && <EnquiryMentorDetails mentor={enquiry.mentor} />}
+                  </div>
                 </article>
               ))}
             </div>
           )}
 
           {!error && !loading && (page > 1 || moreRecords) && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-5 py-4">
+            <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-4">
               <button
                 type="button"
                 onClick={() => changePage(Math.max(1, page - 1))}
