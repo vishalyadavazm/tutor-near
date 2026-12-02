@@ -22,10 +22,11 @@ export interface EnquiryPayload {
 export interface EnquiryRecord {
   id: number | string;
   name: string;
-  phone: string;
+  phone?: string | null;
+  is_transferred?: boolean;
   enquirer_type: string;
   message: string;
-  email?: string;
+  email?: string | null;
   subject_of_interest?: string;
   class_of_interest?: string;
   status?: EnquiryStatus | null;
@@ -122,7 +123,8 @@ class EnquiryService {
         if (
           (typeof record.id !== "number" && typeof record.id !== "string") ||
           typeof record.name !== "string" ||
-          typeof record.phone !== "string" ||
+          (record.is_transferred !== true && typeof record.phone !== "string") ||
+          (record.phone != null && typeof record.phone !== "string") ||
           typeof record.enquirer_type !== "string" ||
           typeof record.message !== "string"
         ) {

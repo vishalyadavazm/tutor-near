@@ -99,6 +99,7 @@ export default function EnquiryDetail({ enquiryId }: { enquiryId: number }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
+  const readOnly = enquiry?.is_transferred === true;
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -113,15 +114,16 @@ export default function EnquiryDetail({ enquiryId }: { enquiryId: number }) {
   return <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
     <BackLink href="/admin/enquiries">Enquiries</BackLink>
     {error ? <div role="alert" className="mt-6 rounded-xl bg-red-50 p-5 text-sm text-red-700">{error} <button type="button" onClick={refresh} className="underline">Try again</button></div> : loading ? <p role="status" className="py-10 text-sm text-gray-500">Loading enquiry…</p> : enquiry && <>
-      <div className="my-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-brand-navy">Enquiry #{enquiry.id}</h1><p className="mt-2 text-sm text-gray-500">{enquiry.mentor?.name ? `Mentor: ${enquiry.mentor.name}` : "Mentor unavailable"}</p></div><div className="flex items-center gap-3"><EnquiryStatusBadge status={enquiry.status} /><button type="button" onClick={() => setEditing((value) => !value)} className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold">{editing ? "Cancel editing" : "Edit enquiry"}</button></div></div>
+      <div className="my-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-brand-navy">Enquiry #{enquiry.id}</h1><p className="mt-2 text-sm text-gray-500">{enquiry.mentor?.name ? `Mentor: ${enquiry.mentor.name}` : "Mentor unavailable"}</p></div><div className="flex items-center gap-3"><EnquiryStatusBadge status={enquiry.status} />{readOnly ? <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Transferred</span> : <button type="button" onClick={() => setEditing((value) => !value)} className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold">{editing ? "Cancel editing" : "Edit enquiry"}</button>}</div></div>
+      {readOnly && <p role="status" className="mb-6 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">This enquiry has been transferred to another staff member. You can view it and its available history. Contact details are hidden and changes are disabled.</p>}
       <div className="space-y-6">
         {enquiry.mentor && <EnquiryMentorDetails mentor={enquiry.mentor} />}
-        {editing ? <EnquiryEditor enquiry={enquiry} onSaved={refresh} onCancel={() => setEditing(false)} /> : <section className="rounded-2xl border border-gray-200 bg-white p-5"><h2 className="mb-4 text-lg font-semibold text-brand-navy">Contact &amp; enquiry details</h2><dl className="grid gap-4 text-sm sm:grid-cols-2">
-          {[ ["Name", enquiry.name], ["Enquirer type", enquiry.enquirer_type], ["Phone", enquiry.phone], ["Email", enquiry.email], ["Class of interest", enquiry.class_of_interest], ["Subject of interest", enquiry.subject_of_interest], ["Assigned to", enquiry.assigned_to?.name], ["Created", enquiry.created_t ? new Date(enquiry.created_t).toLocaleString() : ""] ].map(([label, value]) => <div key={label}><dt className="font-medium text-gray-700">{label}</dt><dd className="mt-1 break-words text-gray-500">{value || "Not provided"}</dd></div>)}
+        {editing && !readOnly ? <EnquiryEditor enquiry={enquiry} onSaved={refresh} onCancel={() => setEditing(false)} /> : <section className="rounded-2xl border border-gray-200 bg-white p-5"><h2 className="mb-4 text-lg font-semibold text-brand-navy">Contact &amp; enquiry details</h2><dl className="grid gap-4 text-sm sm:grid-cols-2">
+          {[ ["Name", enquiry.name], ["Enquirer type", enquiry.enquirer_type], ["Phone", readOnly ? "Hidden after transfer" : enquiry.phone], ["Email", readOnly ? "Hidden after transfer" : enquiry.email], ["Class of interest", enquiry.class_of_interest], ["Subject of interest", enquiry.subject_of_interest], ["Assigned to", enquiry.assigned_to?.name], ["Created", enquiry.created_t ? new Date(enquiry.created_t).toLocaleString() : ""] ].map(([label, value]) => <div key={label}><dt className="font-medium text-gray-700">{label}</dt><dd className="mt-1 break-words text-gray-500">{value || "Not provided"}</dd></div>)}
           <div className="sm:col-span-2"><dt className="font-medium text-gray-700">Message</dt><dd className="mt-1 whitespace-pre-wrap break-words text-gray-500">{enquiry.message}</dd></div>
         </dl></section>}
-        {!editing && <div className="grid items-start gap-6 md:grid-cols-2"><StatusControl enquiry={enquiry} onSaved={refresh} />{role === "admin" && <Assignment enquiry={enquiry} onSaved={refresh} />}</div>}
-        <EnquiryHistory key={`${enquiry.id}-${revision}`} enquiryId={enquiry.id} />
+        {!editing && !readOnly && <div className="grid items-start gap-6 md:grid-cols-2"><StatusControl enquiry={enquiry} onSaved={refresh} />{role === "admin" && <Assignment enquiry={enquiry} onSaved={refresh} />}</div>}
+        <EnquiryHistory key={`${enquiry.id}-${revision}`} enquiryId={enquiry.id} readOnly={readOnly} />
       </div>
     </>}
   </main>;

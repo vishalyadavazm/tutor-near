@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -125,6 +126,70 @@ test("enquiry list forwards backend search, status, order, pagination, and cance
   const result = await service.getAll(2, 10, "-created_t", "name:contains:Asha,status:eq:3", controller.signal);
   assert.equal(result.moreRecords, true);
   assert.equal(result.page, 2);
+});
+
+test("staff lists accept transferred enquiries without contact fields and preserve all records", async () => {
+  const enquiries = [
+    { id: 26, is_transferred: false, name: "Ajit Pradhan", phone: "9937356052", email: "student@example.test", enquirer_type: "student", message: "Looking for a teacher" },
+    { id: 23, is_transferred: true, name: "Ajit Pradhan", enquirer_type: "student", message: "Looking for a math teacher", status: { id: 3, name: "Closed", is_active: true }, assigned_to: { id: 4, name: "other.staff@example.test" } },
+    { id: 20, is_transferred: false, name: "Manoj Reddy", phone: "9800000021", enquirer_type: "parent", message: "Please share timings" },
+  ];
+  const service = serviceWithApi({ get: async () => ({ data: { data: enquiries, info: { page: 1, per_page: 10, more_records: false, total_records: 3 } } }) });
+  const result = await service.getAll();
+  assert.deepEqual(plain(result.enquiries), enquiries);
+  assert.equal(result.enquiries[1].is_transferred, true);
+  assert.equal("phone" in result.enquiries[1], false);
+  assert.equal("email" in result.enquiries[1], false);
+  assert.equal(result.moreRecords, false);
+});
+
+test("transferred records still require core enquiry fields and reject malformed contact values", async () => {
+  const valid = { id: 23, is_transferred: true, name: "Student", enquirer_type: "student", message: "Teacher enquiry" };
+  for (const record of [{ ...valid, message: null }, { ...valid, phone: 12345 }, { ...valid, is_transferred: false }]) {
+    const service = serviceWithApi({ get: async () => ({ data: { data: [record] } }) });
+    await assert.rejects(service.getAll(), /incomplete record/);
+  }
+});
+
+test("transferred history displays existing remarks without mutation controls", async () => {
+  const exports = {};
+  const states = [];
+  const effects = [];
+  let cursor = 0;
+  let firstRender = true;
+  vm.runInNewContext(compile("../src/components/admin/EnquiryHistory.tsx"), {
+    exports, AbortController,
+    require(name) {
+      if (name === "react") return {
+        ...React,
+        useState(initial) {
+          const index = cursor++;
+          if (!(index in states)) states[index] = initial;
+          return [states[index], (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
+        },
+        useRef: () => ({ current: false }), useId: () => "history",
+        useEffect(effect) { if (firstRender) effects.push(effect); },
+      };
+      if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name === "@/lib/notifications") return { notifySuccess() {} };
+      if (name === "@/lib/calendar") return {};
+      if (name === "@/components/ui/DatePicker") return function MockDatePicker() { return null; };
+      if (name === "@/services/enquiry.service") return { getHistory: async () => ({ records: [{ id: 1, action: "remark", remarks: "Called the student before transfer" }], moreRecords: false }) };
+      throw new Error(name);
+    },
+  });
+  renderToStaticMarkup(createElement(exports.default, { enquiryId: 23, readOnly: true }));
+  effects.forEach((effect) => effect());
+  await new Promise((resolve) => setImmediate(resolve));
+  firstRender = false;
+  cursor = 0;
+  const html = renderToStaticMarkup(createElement(exports.default, { enquiryId: 23, readOnly: true }));
+  assert.match(html, /Called the student before transfer/);
+  assert.doesNotMatch(html, /New remark|Add remark|Edit|Delete|textarea|<form/);
+  cursor = 0;
+  const editableHtml = renderToStaticMarkup(createElement(exports.default, { enquiryId: 23, readOnly: false }));
+  assert.match(editableHtml, /Add remark/);
+  assert.match(editableHtml, /Edit/);
 });
 
 test("history always includes the required enquiry filter and chronological order", async () => {

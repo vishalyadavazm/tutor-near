@@ -324,6 +324,7 @@ export default function AdminEnquiriesPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold text-gray-900">{enquiry.name}</h3>
                         <EnquiryStatusBadge status={enquiry.status} />
+                        {enquiry.is_transferred && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Transferred</span>}
                         <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium capitalize text-blue-700">
                           {enquiry.enquirer_type}
                         </span>
@@ -333,13 +334,13 @@ export default function AdminEnquiriesPage() {
                           </span>
                         )}
                       </div>
-                      <a
+                      {enquiry.is_transferred ? <p className="mt-2 text-xs text-gray-500">Read-only · Contact details hidden after transfer.</p> : enquiry.phone ? <a
                         href={`tel:${enquiry.phone}`}
                         className="mt-2 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-orange-700"
                       >
                         <AiOutlinePhone className="text-gray-400" />
                         {enquiry.phone}
-                      </a>
+                      </a> : <p className="mt-2 text-xs text-gray-500">Phone not provided</p>}
                     </div>
                     <p className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
                       <AiOutlineClockCircle />
@@ -454,7 +455,7 @@ export default function AdminEnquiriesPage() {
                       {enquiry.message}
                     </p>
                   </div>
-                  <Link href={`/admin/enquiries/${enquiry.id}`} className="mt-4 inline-block text-sm font-semibold text-brand-orange hover:underline">Manage enquiry &amp; history →</Link>
+                  <Link href={`/admin/enquiries/${enquiry.id}`} className="mt-4 inline-block text-sm font-semibold text-brand-orange hover:underline">{enquiry.is_transferred ? "View enquiry & history" : "Manage enquiry & history"} →</Link>
                 </article>
               ))}
             </div>
