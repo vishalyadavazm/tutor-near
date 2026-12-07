@@ -54,7 +54,12 @@
     {
       "section": "General Intelligence and Reasoning",
       "text": "Statements: All roses are flowers. All flowers are plants. Which conclusion necessarily follows?",
-      "options": ["All plants are roses.", "All roses are plants.", "No flowers are plants.", "All flowers are roses."],
+      "options": [
+        "All plants are roses.",
+        "All roses are plants.",
+        "No flowers are plants.",
+        "All flowers are roses."
+      ],
       "correct_option": 1,
       "explanation": "Roses are a subset of flowers, and flowers are a subset of plants. Therefore, all roses are plants. The reverse relationships do not follow."
     },
@@ -208,21 +213,36 @@
     {
       "section": "English Comprehension",
       "text": "Select the correctly spelt word.",
-      "options": ["Accomodation", "Acommodation", "Accommmodation", "Accommodation"],
+      "options": [
+        "Accomodation",
+        "Acommodation",
+        "Accommmodation",
+        "Accommodation"
+      ],
       "correct_option": 3,
       "explanation": "Accommodation is spelt with two c's and two m's. Each of the other options has a missing or extra letter."
     },
     {
       "section": "English Comprehension",
       "text": "What does the idiom 'spill the beans' mean?",
-      "options": ["Reveal a secret", "Waste money", "Avoid responsibility", "Create confusion"],
+      "options": [
+        "Reveal a secret",
+        "Waste money",
+        "Avoid responsibility",
+        "Create confusion"
+      ],
       "correct_option": 0,
       "explanation": "To spill the beans is to disclose a secret or reveal information that was intended to remain confidential."
     },
     {
       "section": "English Comprehension",
       "text": "Choose the correct passive form of: The committee approved the proposal.",
-      "options": ["The proposal is approved by the committee.", "The proposal was approved by the committee.", "The proposal has approved the committee.", "The committee was approved by the proposal."],
+      "options": [
+        "The proposal is approved by the committee.",
+        "The proposal was approved by the committee.",
+        "The proposal has approved the committee.",
+        "The committee was approved by the proposal."
+      ],
       "correct_option": 1,
       "explanation": "The active sentence is in the simple past. Its passive form uses 'was approved', with 'the proposal' as the subject and 'the committee' as the agent."
     }
