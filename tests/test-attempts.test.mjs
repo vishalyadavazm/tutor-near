@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { API } from "../src/constants/api.ts";
 import { permitted } from "../src/lib/test-series.ts";
 import * as attemptHelpers from "../src/lib/test-attempt.ts";
+import * as examHelpers from "../src/lib/exam-session.ts";
 
 const student = {
   id: 8,
@@ -267,6 +268,7 @@ function harness(
     props = {},
     list = () => ({ data: [], info: {}, loading: false, error: "" }),
     account = student,
+    storage = new Map(),
   } = {},
 ) {
   const state = [];
@@ -329,8 +331,8 @@ function harness(
     errorText: (error) => error.message,
     useTestList: list,
   };
-  vm.runInNewContext(code(path), {
-    exports,
+  const loaded = new Map();
+  const context = {
     Error,
     AbortController,
     Date: class extends Date {
@@ -339,6 +341,10 @@ function harness(
       }
     },
     window: {
+      localStorage: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+      },
       setInterval(fn) {
         timers.add(fn);
         return fn;
@@ -359,6 +365,18 @@ function harness(
           useRouter: () => ({ push: (path) => navigations.push(path) }),
         };
       if (name === "@/lib/test-attempt") return attemptHelpers;
+      if (name === "@/lib/exam-session") return examHelpers;
+      if (name === "./ExamWorkspace" || name === "./AttemptResult") {
+        if (!loaded.has(name)) {
+          const exports = {};
+          vm.runInNewContext(
+            code(`../src/components/test-series/${name.slice(2)}.tsx`),
+            { ...context, exports },
+          );
+          loaded.set(name, exports);
+        }
+        return loaded.get(name);
+      }
       if (name === "@/services/test-attempt.service")
         return {
           getAttempt: async () => attempt,
@@ -385,21 +403,27 @@ function harness(
       if (name === "./TestUI") return UI;
       if (name === "./QuestionEditor") return { QuestionImage: () => null };
       if (name === "./AttemptButton")
-        return function MockAttemptButton() { return React.createElement("button", null, "Attempt test"); };
+        return function MockAttemptButton() {
+          return React.createElement("button", null, "Attempt test");
+        };
       throw new Error(name);
     },
-  });
+  };
+  vm.runInNewContext(code(path), { ...context, exports });
   let tree;
   const render = (component = exports.default) => {
     cursor = 0;
     tree = component(props);
     if (tree?.type === "module-gate")
       tree = tree.props.children.type(tree.props.children.props);
+    for (const view of loaded.values())
+      if (tree?.type === view.default) tree = tree.type(tree.props);
     return tree;
   };
   return {
     exports,
     navigations,
+    storage,
     render,
     html() {
       return renderToStaticMarkup(render());
@@ -558,4 +582,242 @@ test("student attempt screens refuse another user's attempt", async () => {
   await view.settle();
   assert.match(view.html(), /only open your own/);
   assert.doesNotMatch(view.html(), /Which are prime/);
+});
+
+const examAttempt = {
+  ...attempt,
+  user_name: "Test Candidate",
+  questions: [
+    {
+      ...question,
+      selected_options: [],
+      text: "[Quantitative Aptitude]\nFirst question",
+    },
+    {
+      ...question,
+      id: 10,
+      selected_options: [],
+      text: "[Quantitative Aptitude]\nSecond question",
+    },
+    {
+      ...question,
+      id: 14,
+      selected_options: [11],
+      text: "[General Awareness]\nThird question",
+    },
+  ],
+};
+function exam(api = {}, options = {}) {
+  return harness("../src/components/test-series/AttemptPlayer.tsx", {
+    props: { id: 340 },
+    api: { getAttempt: async () => examAttempt, ...api },
+    ...options,
+  });
+}
+const buttonNamed = (view, label) =>
+  find(
+    view.render(),
+    (node) =>
+      node.type === "button" &&
+      React.Children.toArray(node.props.children).join("") === label,
+  );
+const paletteQuestion = (view, number) =>
+  find(
+    view.render(),
+    (node) =>
+      node.type === "button" &&
+      node.props["aria-label"]?.startsWith(`Question ${number},`),
+  );
+
+test("the exam palette distinguishes all five states and counts each saved response once", () => {
+  const questions = Array.from({ length: 5 }, (_, index) => ({
+    ...question,
+    id: index + 1,
+    selected_options: [3, 5].includes(index + 1) ? [11] : [],
+  }));
+  const navigation = { visited: [2, 3, 4, 5], reviewed: [4, 5] };
+  assert.deepEqual(
+    questions.map((item) => examHelpers.questionStatus(item, navigation)),
+    ["not_visited", "not_answered", "answered", "review", "answered_review"],
+  );
+  assert.deepEqual(examHelpers.examCounts(questions, navigation), {
+    not_visited: 1,
+    not_answered: 1,
+    answered: 1,
+    review: 1,
+    answered_review: 1,
+  });
+});
+
+test("sections use the paper's actual headings and navigation rejects stale or corrupt stored IDs", () => {
+  assert.deepEqual(examHelpers.examSections(examAttempt.questions), [
+    { name: "Quantitative Aptitude", indices: [0, 1] },
+    { name: "General Awareness", indices: [2] },
+  ]);
+  assert.deepEqual(examHelpers.questionContent("[A, B] is a set."), {
+    section: "Questions",
+    text: "[A, B] is a set.",
+  });
+  assert.deepEqual(examHelpers.examSections([question]), [
+    { name: "Questions", indices: [0] },
+  ]);
+  assert.deepEqual(
+    examHelpers.restoreExamNavigation(
+      JSON.stringify({
+        visited: [9, 9, 100, "10"],
+        reviewed: [10, 100],
+        currentQuestion: 100,
+      }),
+      [9, 10],
+    ),
+    { visited: [9], reviewed: [10], currentQuestion: 9 },
+  );
+  assert.deepEqual(examHelpers.restoreExamNavigation("invalid JSON", [9]), {
+    visited: [],
+    reviewed: [],
+    currentQuestion: 9,
+  });
+  assert.notEqual(
+    examHelpers.examStorageKey(8, 340),
+    examHelpers.examStorageKey(9, 340),
+  );
+  assert.notEqual(
+    examHelpers.examStorageKey(8, 340),
+    examHelpers.examStorageKey(8, 341),
+  );
+});
+
+test("review, clear and save-next update the palette while only answer changes reach the API", async () => {
+  const writes = [];
+  const view = exam({
+    saveAttemptAnswer: async (_attemptId, questionId, options) => {
+      writes.push({ questionId, options: [...options] });
+      return { status: "saved", remaining_seconds: 90 };
+    },
+  });
+  await view.settle();
+  assert.equal(
+    paletteQuestion(view, 1).props["aria-label"],
+    "Question 1, Not answered",
+  );
+  assert.equal(
+    paletteQuestion(view, 2).props["aria-label"],
+    "Question 2, Not visited",
+  );
+  buttonNamed(view, "Mark for Review & Next").props.onClick();
+  await view.settle();
+  assert.equal(
+    paletteQuestion(view, 1).props["aria-label"],
+    "Question 1, Marked for review",
+  );
+  assert.equal(paletteQuestion(view, 2).props["aria-current"], "step");
+  assert.equal(writes.length, 0);
+  paletteQuestion(view, 1).props.onClick();
+  await view.settle();
+  find(view.render(), (node) => node.type === "input").props.onChange();
+  await view.settle();
+  assert.equal(
+    paletteQuestion(view, 1).props["aria-label"],
+    "Question 1, Answered & marked",
+  );
+  buttonNamed(view, "Clear Response").props.onClick();
+  await view.settle();
+  assert.equal(
+    paletteQuestion(view, 1).props["aria-label"],
+    "Question 1, Marked for review",
+  );
+  find(view.render(), (node) => node.type === "input").props.onChange();
+  await view.settle();
+  buttonNamed(view, "Save & Next").props.onClick();
+  await view.settle();
+  assert.equal(
+    paletteQuestion(view, 1).props["aria-label"],
+    "Question 1, Answered",
+  );
+  assert.equal(paletteQuestion(view, 2).props["aria-current"], "step");
+  assert.deepEqual(writes, [
+    { questionId: 9, options: [11] },
+    { questionId: 9, options: [] },
+    { questionId: 9, options: [11] },
+  ]);
+});
+
+test("navigation and save-next wait for answer acknowledgement", async () => {
+  let release;
+  const view = exam({
+    saveAttemptAnswer: () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  });
+  await view.settle();
+  const staleNext = buttonNamed(view, "Save & Next");
+  find(view.render(), (node) => node.type === "input").props.onChange();
+  staleNext.props.onClick();
+  await view.settle();
+  assert.equal(buttonNamed(view, "Save & Next").props.disabled, true);
+  assert.equal(paletteQuestion(view, 2).props.disabled, true);
+  assert.equal(paletteQuestion(view, 1).props["aria-current"], "step");
+  release({ status: "saved", remaining_seconds: 90 });
+  await view.settle();
+  buttonNamed(view, "Save & Next").props.onClick();
+  await view.settle();
+  assert.equal(paletteQuestion(view, 2).props["aria-current"], "step");
+});
+
+test("review flags and current question survive refresh without storing answers or crossing accounts", async () => {
+  const storage = new Map();
+  const first = exam({}, { storage });
+  await first.settle();
+  buttonNamed(first, "Mark for Review & Next").props.onClick();
+  await first.settle();
+  const saved = JSON.parse(storage.get(examHelpers.examStorageKey(8, 340)));
+  assert.deepEqual(saved, {
+    visited: [9, 10],
+    reviewed: [9],
+    currentQuestion: 10,
+  });
+  const resumed = exam({}, { storage });
+  await resumed.settle();
+  assert.equal(
+    paletteQuestion(resumed, 1).props["aria-label"],
+    "Question 1, Marked for review",
+  );
+  assert.equal(paletteQuestion(resumed, 2).props["aria-current"], "step");
+  const otherAccount = exam(
+    {
+      getAttempt: async () => ({
+        ...examAttempt,
+        user: { id: 22, name: "Other" },
+      }),
+    },
+    {
+      storage,
+      account: { ...student, id: 22 },
+    },
+  );
+  await otherAccount.settle();
+  assert.equal(
+    paletteQuestion(otherAccount, 1).props["aria-label"],
+    "Question 1, Not answered",
+  );
+  assert.equal(paletteQuestion(otherAccount, 1).props["aria-current"], "step");
+});
+
+test("paper preview hides solutions, section navigation uses real questions, and submission shows a summary", async () => {
+  const view = exam();
+  await view.settle();
+  buttonNamed(view, "Question Paper").props.onClick();
+  assert.match(view.html(), /First question|Second question|Third question/);
+  assert.doesNotMatch(view.html(), /PRIVATE EXPLANATION|Correct answer/);
+  buttonNamed(view, "Go to question 3").props.onClick();
+  await view.settle();
+  assert.equal(paletteQuestion(view, 3).props["aria-current"], "step");
+  assert.match(view.html(), /Test Candidate/);
+  assert.doesNotMatch(view.html(), /Section time|Roll number/);
+  buttonNamed(view, "Submit test").props.onClick();
+  assert.match(view.html(), /1 answered|2 unanswered/);
+  assert.match(view.html(), /cannot change answers after submission/);
+  buttonNamed(view, "Return to test").props.onClick();
+  assert.doesNotMatch(view.html(), /cannot change answers after submission/);
 });

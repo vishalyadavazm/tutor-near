@@ -19,6 +19,7 @@ export interface AttemptSummary {
   id: number;
   test_series: TestRef;
   user: TestRef;
+  user_name?: string | null;
   status: AttemptStatus;
   is_mine?: boolean;
   can_open?: boolean;

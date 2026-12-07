@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { getRole, subscribeToRoleChanges } from "@/utils/auth";
 import { usePermissions } from "./PermissionsProvider";
@@ -19,6 +20,11 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
         ? "/dashboard"
         : "/student";
   const student = role === "student";
+  const pathname = usePathname();
+  if (
+    /^\/student\/test-series\/attempts\/\d+$/.test(pathname.replace(/\/+$/, ""))
+  )
+    return <>{children}</>;
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-gray-900">
       <header className="border-b border-gray-200 bg-white">
