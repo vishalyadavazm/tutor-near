@@ -6,14 +6,19 @@ import { PermissionError, usePermissions } from "./PermissionsProvider";
 
 export function TestSeriesLink({ dashboard = false }: { dashboard?: boolean }) {
   const access = usePermissions();
+  const student = ["student", "parent"].includes(
+    access.account?.profile_type?.toLowerCase() ?? "",
+  );
   if (
-    !access.can("test_series", "read") &&
-    !access.can("test_series", "create")
+    student
+      ? !access.can("test_series", "read")
+      : !access.can("test_series", "read") &&
+        !access.can("test_series", "create")
   )
     return null;
   return (
     <Link
-      href="/test-series"
+      href={student ? "/student/test-series" : "/test-series"}
       title="Test Series"
       aria-label="Test Series"
       className={

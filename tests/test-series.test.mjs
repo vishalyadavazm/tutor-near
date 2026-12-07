@@ -126,6 +126,27 @@ test("editing tests requires both permission and ownership, with unknown creator
   );
 });
 
+test("creator ownership uses the user ID returned by permission/me ahead of email display details", () => {
+  const account = { ...teacher, id: 7 };
+  assert.equal(ownsTest(series, "", 7), true);
+  assert.equal(canManageTest(account, series, "", "create"), true);
+  assert.equal(canManageTest(account, series, "", "update"), true);
+  assert.equal(
+    canManageTest(
+      { ...account, id: 8 },
+      series,
+      "teacher@example.test",
+      "delete",
+    ),
+    false,
+  );
+  assert.equal(
+    ownsTest({ ...series, created_by: null }, "teacher@example.test", 7),
+    false,
+  );
+  assert.equal(ownsTest(series, "teacher@example.test", 0), false);
+});
+
 test("single-answer and multiple-answer validation reject missing or excess correct options", () => {
   assert.equal(validateQuestion(draft()), null);
   assert.match(
@@ -481,6 +502,7 @@ function detailComponents() {
             "@/lib/notifications",
             "./PermissionsProvider",
             "./SeriesForm",
+            "./StudentTests",
           ].includes(name)
         )
           return {};

@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/common/BackLink";
+import { StudentTestSeriesSection } from "@/components/test-series/StudentTests";
 import {
   AiOutlineUser,
   AiOutlineCamera,
@@ -403,6 +404,8 @@ export default function StudentProfile() {
             This helps tutors understand what you&apos;re looking for
           </p>
         </div>
+
+        <StudentTestSeriesSection />
 
         {loadingProfile && (
           <div className="mb-5 px-4 py-3 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-600">

@@ -76,11 +76,15 @@ function harness(
       if (name === "next/navigation")
         return { usePathname: () => "/admin/test-series" };
       if (name === "@/components/ui/Select") return "test-select";
+      if (name === "./StudentTests") return "student-tests";
       if (name === "@/lib/test-series") return { permitted, canManageTest };
       if (name === "@/services/test-series.service")
         return { getActiveTestCategories: async () => [category], ...services };
       if (name === "@/lib/notifications") return { notifySuccess() {} };
-      if (name === "./PermissionsProvider")
+      if (
+        name === "./PermissionsProvider" ||
+        name === "@/components/test-series/PermissionsProvider"
+      )
         return {
           ModuleGate: "module-gate",
           usePermissions: () => ({
@@ -89,8 +93,14 @@ function harness(
             can: (module, action) => permitted(currentAccount, module, action),
           }),
         };
-      if (name === "./SeriesForm") return "series-form";
-      if (name === "./TestUI")
+      if (
+        name === "./SeriesForm" ||
+        name === "@/components/test-series/SeriesForm"
+      )
+        return "series-form";
+      if (name === "react-icons/fi")
+        return { FiBookOpen: () => null, FiPlus: () => null };
+      if (name === "./TestUI" || name === "@/components/test-series/TestUI")
         return {
           TestModal: "test-modal",
           ErrorNote: "error-note",
@@ -111,7 +121,7 @@ function harness(
     tree() {
       cursor = 0;
       const tree = exports.default(props);
-      return tree.type === "module-gate"
+      return tree?.type === "module-gate"
         ? tree.props.children.type(tree.props.children.props)
         : tree;
     },
@@ -265,4 +275,113 @@ test("a new draft clears old search and publication filters so it appears on the
   assert.equal(query.filter, undefined);
   assert.equal(query.page, 1);
   assert.equal(refreshed, 1);
+});
+
+const teacherCreator = {
+  id: 7,
+  profile_type: "Teacher",
+  is_admin: false,
+  permissions: {
+    test_series: { create: true, read: true },
+    test_category: { read: true },
+  },
+};
+
+test("the teacher profile create action follows create permission independently of read permission", () => {
+  const view = harness("../src/components/teacher/TeacherTestSeries.tsx", {
+    account: teacherCreator,
+  });
+  let tree = view.tree();
+  const create = find(tree, (node) => node.type === "button");
+  assert.ok(create);
+  assert.ok(find(tree, (node) => node.props?.href === "/test-series"));
+  create.props.onClick();
+  assert.ok(find(view.tree(), (node) => node.type === "series-form"));
+
+  view.account({
+    ...teacherCreator,
+    permissions: { test_series: { create: true, read: false } },
+  });
+  tree = view.tree();
+  assert.ok(find(tree, (node) => node.type === "button"));
+  assert.equal(
+    find(tree, (node) => node.props?.href === "/test-series"),
+    null,
+  );
+
+  view.account({
+    ...teacherCreator,
+    permissions: { test_series: { read: true, create: false } },
+  });
+  assert.equal(view.tree(), null);
+  view.account({ ...teacherCreator, profile_type: "Student" });
+  assert.equal(view.tree(), null);
+  view.account(null);
+  assert.equal(view.tree(), null);
+});
+
+test("saving from the profile closes the popup and provides a next step without navigating away", () => {
+  const view = harness("../src/components/teacher/TeacherTestSeries.tsx", {
+    account: teacherCreator,
+  });
+  find(view.tree(), (node) => node.type === "button").props.onClick();
+  find(view.tree(), (node) => node.type === "series-form").props.onSaved();
+  const tree = view.tree();
+  assert.equal(
+    find(tree, (node) => node.type === "series-form"),
+    null,
+  );
+  const status = find(tree, (node) => node.props?.role === "status");
+  assert.ok(find(status, (node) => node.props?.href === "/test-series"));
+});
+
+test("teachers submit their own draft through the existing API form without creator fields", async () => {
+  const calls = [];
+  const form = await filledForm(
+    {
+      saveTestRecord: async (...args) => {
+        calls.push(args);
+      },
+    },
+    teacherCreator,
+  );
+  await form.form.props.onSubmit({ preventDefault() {} });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "series");
+  assert.equal(calls[0][1].category, category.id);
+  assert.equal(calls[0][1].is_published, false);
+  assert.equal(calls[0][1].created_by, undefined);
+  assert.equal(form.saved.length, 1);
+});
+
+test("a creator without category read access cannot load or submit categories", async () => {
+  let reads = 0;
+  let writes = 0;
+  const view = harness("../src/components/test-series/SeriesForm.tsx", {
+    account: {
+      ...teacherCreator,
+      permissions: { test_series: { create: true } },
+    },
+    services: {
+      getActiveTestCategories: async () => {
+        reads += 1;
+        return [category];
+      },
+      saveTestRecord: async () => {
+        writes += 1;
+      },
+    },
+    props: { onSaved() {}, onClose() {} },
+  });
+  view.tree();
+  await view.flush();
+  const tree = view.tree();
+  assert.equal(reads, 0);
+  assert.ok(
+    find(tree, (node) => node.props?.message?.includes("Category read access")),
+  );
+  await find(tree, (node) => node.type === "form").props.onSubmit({
+    preventDefault() {},
+  });
+  assert.equal(writes, 0);
 });

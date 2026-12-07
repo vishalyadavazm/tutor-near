@@ -304,7 +304,7 @@ export default function PermissionsManager() {
       <BackLink href="/admin/dashboard">Admin dashboard</BackLink>
       <h1 className="mt-5 text-2xl font-bold text-brand-navy">Permissions</h1>
       <p className="mb-5 mt-2 text-sm text-gray-500">
-        Choose who can manage test categories and test series.
+        Manage access to test categories, test series and test attempts.
       </p>
       <ModuleGate adminOnly>
         <Select

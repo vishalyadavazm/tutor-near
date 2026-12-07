@@ -17,6 +17,7 @@ import { notifySuccess } from "@/lib/notifications";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import QuestionEditor, { QuestionImage } from "./QuestionEditor";
 import SeriesForm from "./SeriesForm";
+import { StudentTestOverview } from "./StudentTests";
 import {
   card,
   ConfirmDelete,
@@ -186,7 +187,8 @@ function Questions({
     access.can("test_series", "read"),
   );
   const showAnswers =
-    !!access.account?.is_admin || ownsTest(series, access.email);
+    !!access.account?.is_admin ||
+    ownsTest(series, access.email, access.account?.id);
   const create = canManageTest(access.account, series, access.email, "create");
   const update = canManageTest(access.account, series, access.email, "update");
   const remove = canManageTest(access.account, series, access.email, "delete");
@@ -470,6 +472,8 @@ export default function SeriesDetail({
   id: number;
   basePath?: string;
 }) {
+  const access = usePermissions();
+  if (["student", "parent"].includes(access.account?.profile_type?.toLowerCase() ?? "")) return <StudentTestOverview id={id} />;
   return (
     <ModuleGate module="test_series" action="read">
       <Details key={id} id={id} basePath={basePath} />

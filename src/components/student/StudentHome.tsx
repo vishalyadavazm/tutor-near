@@ -27,6 +27,7 @@ import { FiChevronDown } from "react-icons/fi";
 import { MdOutlineWork } from "react-icons/md";
 import AuthService from "@/services/auth.service";
 import { TestSeriesLink } from "@/components/test-series/TestLinks";
+import { StudentTestSeriesEntry } from "@/components/test-series/StudentTests";
 import ContactModal from "@/components/shared/ContactModal";
 import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 import JobPostSlider from "@/components/student/JobPostSlider";
@@ -932,6 +933,8 @@ export default function StudentHome({
           </div>
         )}
       </section>
+
+      <StudentTestSeriesEntry />
 
       {/* ── Hero search bar ── */}
       <div className="border-b border-gray-100 bg-white">

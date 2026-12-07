@@ -28,6 +28,7 @@ import {
   useTestList,
 } from "./TestUI";
 import SeriesForm from "./SeriesForm";
+import StudentTests from "./StudentTests";
 
 function Tests({ basePath }: { basePath: string }) {
   const access = usePermissions();
@@ -338,6 +339,8 @@ export default function SeriesList({
 }: {
   basePath?: string;
 }) {
+  const access = usePermissions();
+  if (["student", "parent"].includes(access.account?.profile_type?.toLowerCase() ?? "")) return <StudentTests />;
   return (
     <ModuleGate module="test_series">
       <Tests basePath={basePath} />

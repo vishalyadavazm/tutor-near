@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/common/BackLink";
+import TeacherTestSeries from "./TeacherTestSeries";
 import {
   AiOutlineUser,
   AiOutlineCamera,
@@ -584,6 +585,8 @@ export default function TeacherProfile() {
             This is how students and parents will find you on TutorNear
           </p>
         </div>
+
+        <TeacherTestSeries className="mb-5" />
 
         {loadingProfile && (
           <div className="mb-5 px-4 py-3 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-600">

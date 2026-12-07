@@ -1,4 +1,4 @@
-export type TestModule = "test_category" | "test_series";
+export type TestModule = "test_category" | "test_series" | "test_attempt";
 export type PermissionAction = "create" | "read" | "update" | "delete";
 export type PermissionRole = "Teacher" | "Student" | "Parent" | "Staff";
 export interface PermissionFlags {
@@ -8,6 +8,7 @@ export interface PermissionFlags {
   delete: boolean;
 }
 export interface MyPermissions {
+  id?: number;
   profile_type: string;
   is_admin: boolean;
   permissions: Record<string, PermissionFlags>;
@@ -96,8 +97,19 @@ export function permitted(
   );
 }
 
-/** Creator names in the API are account email addresses. Unknown ownership fails closed. */
-export function ownsTest(series: TestSeries, accountEmail: string): boolean {
+/** Prefer the API user ID. Email is a fallback for older permission responses. */
+export function ownsTest(
+  series: TestSeries,
+  accountEmail: string,
+  accountId?: number,
+): boolean {
+  if (accountId !== undefined) {
+    return (
+      Number.isSafeInteger(accountId) &&
+      accountId > 0 &&
+      series.created_by?.id === accountId
+    );
+  }
   return (
     !!accountEmail.trim() &&
     series.created_by?.name?.trim().toLowerCase() ===
@@ -113,7 +125,7 @@ export function canManageTest(
 ): boolean {
   return (
     permitted(account, "test_series", action) &&
-    (!!account?.is_admin || ownsTest(series, accountEmail))
+    (!!account?.is_admin || ownsTest(series, accountEmail, account?.id))
   );
 }
 

@@ -18,6 +18,7 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
       : role === "teacher"
         ? "/dashboard"
         : "/student";
+  const student = role === "student";
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-gray-900">
       <header className="border-b border-gray-200 bg-white">
@@ -29,18 +30,27 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
             Tutor<span className="text-brand-orange">Near</span>
           </Link>
           <Link
-            href="/test-series"
+            href={student ? "/student/test-series" : "/test-series"}
             className="text-sm font-semibold text-brand-orange"
           >
             Test Series
           </Link>
-          {(access.can("test_category", "read") ||
-            access.can("test_category", "create")) && (
+          {!student &&
+            (access.can("test_category", "read") ||
+              access.can("test_category", "create")) && (
+              <Link
+                href="/test-series/categories"
+                className="text-sm font-medium text-gray-600 hover:text-brand-orange"
+              >
+                Categories
+              </Link>
+            )}
+          {student && access.can("test_attempt", "read") && (
             <Link
-              href="/test-series/categories"
+              href="/student/test-series/attempts"
               className="text-sm font-medium text-gray-600 hover:text-brand-orange"
             >
-              Categories
+              My attempts
             </Link>
           )}
           <Link

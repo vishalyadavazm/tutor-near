@@ -5,6 +5,7 @@ export const API = {
   TEST_CATEGORIES: "/test-series/categories",
   TEST_SERIES: "/test-series/series",
   TEST_QUESTIONS: "/test-series/questions",
+  TEST_ATTEMPTS: "/test-series/attempts",
   LOGIN: "/auth/passwordlogin/",
   ADMIN_LOGIN: "/auth/adminpasswordlogin",
   REGISTER_STAFF: "/auth/registerstaffnewuser",

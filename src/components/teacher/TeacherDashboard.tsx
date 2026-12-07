@@ -15,6 +15,7 @@ import { BsShieldCheck, BsLightbulb } from "react-icons/bs";
 import { FiChevronRight, FiZap } from "react-icons/fi";
 import AuthService from "@/services/auth.service";
 import { TestSeriesLink } from "@/components/test-series/TestLinks";
+import TeacherTestSeries from "./TeacherTestSeries";
 import mentorService, { MentorProfileRecord } from "@/services/mentor.service";
 import { getInitials } from "@/utils/teacherDisplay";
 
@@ -298,6 +299,8 @@ export default function TeacherDashboard() {
               Browse teachers
             </Link>
           </div>
+
+          <TeacherTestSeries />
 
           {profileError && (
             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

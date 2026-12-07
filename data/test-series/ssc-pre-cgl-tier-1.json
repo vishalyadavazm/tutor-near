@@ -1,0 +1,230 @@
+{
+  "name": "SSC PRE - CGL Tier 1 Practice Test 1",
+  "category_name": "SSC",
+  "duration_minutes": 18,
+  "marks_per_question": 2,
+  "negative_marks": 0.5,
+  "description": "An original 30-question SSC CGL Tier-I practice set in English: 8 Reasoning, 7 General Awareness, 8 Quantitative Aptitude and 7 English questions. Maximum marks: 60. Correct answer: +2; wrong answer: -0.5; skipped: 0. This short practice set uses an 18-minute overall timer and does not reproduce the full examination or its sectional timers.",
+  "sources": [
+    "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf",
+    "https://indiacode.gov.in/server/api/core/bitstreams/2bd776ff-891e-444c-9344-f63df7b299fc/content",
+    "https://ncert.nic.in/textbook/pdf/iess101.pdf",
+    "https://www.pib.gov.in/newsite/erelcontent.aspx?lang=2&reg=48&relid=27529",
+    "https://ncert.nic.in/textbook/pdf/kebo111.pdf",
+    "https://www.nist.gov/pml/owm/si-units-electric-current",
+    "https://ccrtindia.gov.in/publication-and-audio-visual-productions/audio-visual-catalogue/",
+    "https://rbi.org.in/Scripts/briefhistory.aspx"
+  ],
+  "questions": [
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Find the next number in the series: 4, 9, 19, 39, 79, ?",
+      "options": ["149", "158", "159", "169"],
+      "correct_option": 2,
+      "explanation": "Each term is twice the previous term plus 1. Therefore, the next term is 79 × 2 + 1 = 159."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "In a code, SCALE is written as VFDOH. Using the same rule, how is BRICK written?",
+      "options": ["EULFN", "EULFM", "EVLFN", "EUKFN"],
+      "correct_option": 0,
+      "explanation": "Every letter moves three positions forward: B→E, R→U, I→L, C→F and K→N. Thus BRICK becomes EULFN."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Select the number that completes the analogy: 36 : 216 :: 49 : ?",
+      "options": ["294", "343", "392", "441"],
+      "correct_option": 1,
+      "explanation": "36 is 6² and 216 is 6³. Applying the same relationship, 49 is 7², so the required number is 7³ = 343."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "A person walks 10 m north, turns right and walks 6 m, turns right and walks 4 m, then turns left and walks 3 m. What is the shortest distance from the starting point?",
+      "options": ["9 m", "13 m", "15 m", "3√13 m"],
+      "correct_option": 3,
+      "explanation": "The final position is 6 m north and 9 m east of the start. The shortest distance is √(6² + 9²) = √117 = 3√13 m."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "A is the brother of B. C is the mother of both A and B, and D is the father of C. How is A related to D?",
+      "options": ["Son", "Nephew", "Grandson", "Brother"],
+      "correct_option": 2,
+      "explanation": "D is A's maternal grandfather because D is the father of A's mother C. A is male, so A is D's grandson."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Statements: All roses are flowers. All flowers are plants. Which conclusion necessarily follows?",
+      "options": ["All plants are roses.", "All roses are plants.", "No flowers are plants.", "All flowers are roses."],
+      "correct_option": 1,
+      "explanation": "Roses are a subset of flowers, and flowers are a subset of plants. Therefore, all roses are plants. The reverse relationships do not follow."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "P, Q, R, S and T sit in a row facing north. P is at the extreme left. Q is immediately to the right of P, and R is immediately to the right of Q. S is immediately to the left of T. Who occupies the middle position?",
+      "options": ["Q", "R", "S", "T"],
+      "correct_option": 1,
+      "explanation": "The only possible left-to-right arrangement is P, Q, R, S, T. The third position, which is the middle, is occupied by R."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Find the next letter in the series: B, E, J, Q, ?",
+      "options": ["X", "Y", "W", "Z"],
+      "correct_option": 3,
+      "explanation": "The alphabet positions are 2, 5, 10 and 17. Their differences are 3, 5 and 7. Adding the next odd number, 9, gives position 26, which is Z."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which Part of the Constitution of India contains the Fundamental Rights?",
+      "options": ["Part II", "Part III", "Part IV", "Part IVA"],
+      "correct_option": 1,
+      "explanation": "Fundamental Rights are contained in Part III of the Constitution, covering Articles 12 to 35. Part IV deals with Directive Principles, while Part IVA contains Fundamental Duties."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which state lies outside the route of the Tropic of Cancer across India?",
+      "options": ["Tripura", "Mizoram", "Odisha", "Jharkhand"],
+      "correct_option": 2,
+      "explanation": "The Tropic of Cancer passes through Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram. Odisha is not on this route."
+    },
+    {
+      "section": "General Awareness",
+      "text": "The sepoy uprising on 10 May 1857, after which rebels moved towards Delhi, began at which place?",
+      "options": ["Kanpur", "Lucknow", "Jhansi", "Meerut"],
+      "correct_option": 3,
+      "explanation": "On 10 May 1857, sepoys in Meerut rebelled and freed imprisoned soldiers before moving towards Delhi. Earlier incidents elsewhere should not be confused with this specific uprising."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which gas is released during photosynthesis in green plants?",
+      "options": ["Carbon dioxide", "Nitrogen", "Oxygen", "Hydrogen"],
+      "correct_option": 2,
+      "explanation": "Green plants release oxygen during photosynthesis. This oxygen comes from the splitting of water during the light-dependent reactions."
+    },
+    {
+      "section": "General Awareness",
+      "text": "What is the SI unit of electrical resistance?",
+      "options": ["Ohm", "Volt", "Ampere", "Watt"],
+      "correct_option": 0,
+      "explanation": "Electrical resistance is measured in ohms (Ω). Volt measures electric potential difference, ampere measures electric current, and watt measures power."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Bharatanatyam is traditionally associated with which Indian state?",
+      "options": ["Kerala", "Odisha", "Andhra Pradesh", "Tamil Nadu"],
+      "correct_option": 3,
+      "explanation": "Bharatanatyam developed in Tamil Nadu. Kathakali is associated with Kerala, Odissi with Odisha, and Kuchipudi with Andhra Pradesh."
+    },
+    {
+      "section": "General Awareness",
+      "text": "In which year did the Reserve Bank of India commence operations?",
+      "options": ["1934", "1935", "1947", "1949"],
+      "correct_option": 1,
+      "explanation": "The Reserve Bank of India began operations on 1 April 1935. Its governing Act dates from 1934, and the bank was nationalised in 1949."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "The price of an item is increased by 20% and then decreased by 20%. What is the overall change from its original price?",
+      "options": ["No change", "4% increase", "4% decrease", "8% decrease"],
+      "correct_option": 2,
+      "explanation": "Take the original price as 100. After a 20% increase it is 120, and after a 20% decrease it becomes 96. This is a 4% decrease from the original price."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A shopkeeper marks an article 40% above its cost price and then gives a 15% discount on the marked price. What is the profit percentage?",
+      "options": ["19%", "20%", "25%", "15%"],
+      "correct_option": 0,
+      "explanation": "For a cost price of 100, the marked price is 140. The selling price after a 15% discount is 140 × 0.85 = 119. Therefore, the profit is 19%."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A can complete a job in 15 days and B in 20 days. If they work together at constant rates, how many days will they take?",
+      "options": ["7 1/2 days", "9 days", "10 days", "8 4/7 days"],
+      "correct_option": 3,
+      "explanation": "Their combined daily work is 1/15 + 1/20 = 7/60 of the job. The required time is 60/7 days, or 8 4/7 days."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A train 180 m long passes a pole in 9 seconds. At the same speed, how long will it take to completely cross a 220 m bridge?",
+      "options": ["11 seconds", "18 seconds", "20 seconds", "22 seconds"],
+      "correct_option": 2,
+      "explanation": "The train's speed is 180/9 = 20 m/s. To completely cross the bridge it travels 180 + 220 = 400 m. Time = 400/20 = 20 seconds."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A sum earns simple interest of ₹1,200 in 2 years at 7.5% per annum. What is the principal?",
+      "options": ["₹7,000", "₹7,500", "₹8,500", "₹8,000"],
+      "correct_option": 3,
+      "explanation": "Using SI = PRT/100, P = 1,200 × 100 / (7.5 × 2) = ₹8,000."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "The average of six numbers is 18. The average of the first five numbers is 16. What is the sixth number?",
+      "options": ["28", "26", "30", "32"],
+      "correct_option": 0,
+      "explanation": "The total of six numbers is 6 × 18 = 108. The total of the first five is 5 × 16 = 80. The sixth number is 108 − 80 = 28."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A right-angled triangle has perpendicular sides of 9 cm and 12 cm. What is the radius of its incircle?",
+      "options": ["2 cm", "3 cm", "4 cm", "5 cm"],
+      "correct_option": 1,
+      "explanation": "The hypotenuse is √(9² + 12²) = 15 cm. For a right triangle, the inradius is (a + b − c)/2 = (9 + 12 − 15)/2 = 3 cm."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the smallest positive integer divisible by 12, 15 and 20 that leaves a remainder of 3 when divided by 7?",
+      "options": ["180", "240", "360", "300"],
+      "correct_option": 2,
+      "explanation": "LCM(12, 15, 20) = 60. Write the number as 60k. Since 60 leaves remainder 4 on division by 7, we need 4k ≡ 3 (mod 7), giving k ≡ 6 (mod 7). The smallest positive k is 6, so the number is 360."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct word: Each of the players ___ received a new jersey.",
+      "options": ["have", "are", "were", "has"],
+      "correct_option": 3,
+      "explanation": "The subject is the singular word 'Each', so it takes the singular auxiliary 'has'. The plural noun 'players' is part of a prepositional phrase."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the indefinite article: ___ European scientist delivered the lecture.",
+      "options": ["A", "An", "The", "No article"],
+      "correct_option": 0,
+      "explanation": "For an unspecified scientist, use 'A'. 'European' begins with the consonant sound /j/ (as in 'you'), so 'an' is not suitable."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the word closest in meaning to DILIGENT.",
+      "options": ["Careless", "Assiduous", "Indifferent", "Reluctant"],
+      "correct_option": 1,
+      "explanation": "Diligent means careful and persistent in work. Assiduous has the same sense of sustained attention and effort."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the word opposite in meaning to OBSOLETE.",
+      "options": ["Archaic", "Outdated", "Modern", "Ancient"],
+      "correct_option": 2,
+      "explanation": "Obsolete means out of date or no longer in use. Modern is the closest opposite among the options."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the correctly spelt word.",
+      "options": ["Accomodation", "Acommodation", "Accommmodation", "Accommodation"],
+      "correct_option": 3,
+      "explanation": "Accommodation is spelt with two c's and two m's. Each of the other options has a missing or extra letter."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "What does the idiom 'spill the beans' mean?",
+      "options": ["Reveal a secret", "Waste money", "Avoid responsibility", "Create confusion"],
+      "correct_option": 0,
+      "explanation": "To spill the beans is to disclose a secret or reveal information that was intended to remain confidential."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct passive form of: The committee approved the proposal.",
+      "options": ["The proposal is approved by the committee.", "The proposal was approved by the committee.", "The proposal has approved the committee.", "The committee was approved by the proposal."],
+      "correct_option": 1,
+      "explanation": "The active sentence is in the simple past. Its passive form uses 'was approved', with 'the proposal' as the subject and 'the committee' as the agent."
+    }
+  ]
+}
