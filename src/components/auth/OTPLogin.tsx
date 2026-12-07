@@ -7,8 +7,8 @@ import { notifySuccess } from "@/lib/notifications";
  */
 
 import { useState, useEffect } from "react";
-import AuthService, { extractRole } from "@/services/auth.service";
-import { saveRole, saveToken, saveAuthenticatedSession, redirectByRole } from "@/utils/auth";
+import AuthService from "@/services/auth.service";
+import { redirectByRole } from "@/utils/auth";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -109,21 +109,7 @@ export default function OTPLogin() {
     setSubmitError("");
 
     try {
-      const res = await AuthService.verifyEmailOTP(sentEmail, otp);
-
-      const token =
-        res.data?.token ||
-        res.data?.access ||
-        res.data?.auth_token ||
-        res.data?.data?.token;
-
-      if (token) {
-        saveToken(token);
-      }
-
-      saveAuthenticatedSession();
-      const roleFromApi = extractRole(res.data);
-      if (roleFromApi) saveRole(roleFromApi);
+      await AuthService.verifyEmailOTP(sentEmail, otp);
 
       notifySuccess("Welcome back! You’re signed in.", "auth-login");
       redirectByRole(router);

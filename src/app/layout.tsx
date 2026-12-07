@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LogoutConfirmation from "@/components/auth/LogoutConfirmation";
 import ToastProvider from "@/components/ui/ToastProvider";
+import { PermissionsProvider } from "@/components/test-series/PermissionsProvider";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -31,7 +32,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <PermissionsProvider>{children}</PermissionsProvider>
         <LogoutConfirmation />
         <ToastProvider />
       </body>

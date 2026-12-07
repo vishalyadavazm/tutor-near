@@ -7,6 +7,9 @@ import AuthService from "@/services/auth.service";
 import { useAdminAccount } from "@/components/admin/useAdminAccount";
 
 const sections: Record<string, string> = {
+  "/admin/permissions": "Permissions",
+  "/admin/test-categories": "Test Categories",
+  "/admin/test-series": "Test Series",
   "/admin/dashboard": "Administration",
   "/admin/staff": "Staff management",
   "/admin/teachers": "Teacher verification",
@@ -32,7 +35,7 @@ export default function AdminHeader() {
           </span>
         </Link>
         <span className="hidden rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700 lg:inline">
-            {sections[pathname] || (pathname.startsWith("/admin/enquiries/") ? "Enquiry details" : "Administration")}
+            {sections[pathname] || (pathname.startsWith("/admin/test-series/") ? "Test details" : pathname.startsWith("/admin/enquiries/") ? "Enquiry details" : "Administration")}
         </span>
         <nav aria-label="Account" className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <Link

@@ -14,6 +14,7 @@ import {
 import { BsShieldCheck, BsLightbulb } from "react-icons/bs";
 import { FiChevronRight, FiZap } from "react-icons/fi";
 import AuthService from "@/services/auth.service";
+import { TestSeriesLink } from "@/components/test-series/TestLinks";
 import mentorService, { MentorProfileRecord } from "@/services/mentor.service";
 import { getInitials } from "@/utils/teacherDisplay";
 
@@ -155,6 +156,7 @@ export default function TeacherDashboard() {
 
           {/* Right actions */}
           <div className="flex items-center gap-2 ml-auto">
+            <TestSeriesLink />
             <button className="relative w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors">
               <AiOutlineBell className="w-4.5 h-4.5" />
             </button>
@@ -247,6 +249,7 @@ export default function TeacherDashboard() {
           </div>
 
           {/* Nav items */}
+          <TestSeriesLink dashboard />
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.label}

@@ -12,9 +12,8 @@ function object(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Store account display details only; credentials and tokens are excluded. */
-export function saveAccountProfile(response: unknown, signInEmail: string): void {
-  if (typeof window === "undefined") return;
+/** Extract display details only; credentials and tokens are excluded. */
+export function accountProfileFromResponse(response: unknown, signInEmail: string): AccountProfile {
   const root = object(response);
   const data = object(root.data);
   const sources = [object(root.user), object(data.user), data, root];
@@ -26,11 +25,17 @@ export function saveAccountProfile(response: unknown, signInEmail: string): void
     }
     return "";
   }
-  const profile: AccountProfile = {
+  return {
     name: [field("first_name"), field("last_name")].filter(Boolean).join(" ") || field("name"),
     email: field("email") || signInEmail.trim(),
     phone: field("phone"),
   };
+}
+
+/** Store account display details only; credentials and tokens are excluded. */
+export function saveAccountProfile(response: unknown, signInEmail: string): void {
+  if (typeof window === "undefined") return;
+  const profile = accountProfileFromResponse(response, signInEmail);
   try {
     localStorage.setItem(ACCOUNT_PROFILE_KEY, JSON.stringify(profile));
     window.dispatchEvent(new Event("auth-state-change"));

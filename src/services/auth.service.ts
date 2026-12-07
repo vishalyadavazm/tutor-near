@@ -2,8 +2,9 @@ import api from "@/lib/axios";
 import { queueNotification } from "@/lib/notifications";
 import axios from "axios";
 import { API } from "@/constants/api";
-import { saveToken, saveAuthenticatedSession, clearAuth, getRole } from "@/utils/auth";
-import { saveAccountProfile } from "@/utils/account";
+import { replaceAuthenticatedSession, clearAuth, getRole } from "@/utils/auth";
+import { accountProfileFromResponse } from "@/utils/account";
+import { normalizeSessionRole } from "@/lib/auth-session";
 
 export interface LoginRequest {
   email: string;
@@ -30,6 +31,8 @@ export interface LoginResponse {
   user_type?: string;
   data?: {
     token?: string;
+    access?: string;
+    auth_token?: string;
     role?: string;
     profile_type?: string;
     user_type?: string;
@@ -38,23 +41,27 @@ export interface LoginResponse {
 
 export function extractRole(data: LoginResponse): string | null {
   const raw =
-    data.role ||
     data.profile_type ||
-    data.user_type ||
-    data.data?.role ||
     data.data?.profile_type ||
+    data.role ||
+    data.data?.role ||
+    data.user_type ||
     data.data?.user_type ||
     null;
-  if (!raw) return null;
-  const role = raw.toLowerCase();
-  if (role.includes("admin")) return "admin";
-  if (role.includes("staff")) return "staff";
-  return role.includes("teacher") ? "teacher" : "student";
+  return normalizeSessionRole(raw);
 }
 
 class AuthService {
   private extractToken(data: LoginResponse): string | undefined {
-    return data.token || data.access || data.auth_token || data.data?.token;
+    return data.token || data.access || data.auth_token || data.data?.token || data.data?.access || data.data?.auth_token;
+  }
+
+  private saveLogin(data: LoginResponse, email: string): void {
+    replaceAuthenticatedSession({
+      token: this.extractToken(data),
+      role: extractRole(data),
+      account: accountProfileFromResponse(data, email),
+    });
   }
 
   async login(data: LoginRequest): Promise<LoginResponse> {
@@ -67,16 +74,8 @@ class AuthService {
 
   private async passwordLogin(endpoint: string, data: LoginRequest): Promise<LoginResponse> {
     try {
-      const res = await api.post<LoginResponse>(endpoint, data);
-
-      const token = this.extractToken(res.data);
-
-      if (token) {
-        saveToken(token);
-      }
-
-      saveAccountProfile(res.data, data.email);
-      saveAuthenticatedSession();
+      const res = await api.post<LoginResponse>(endpoint, data, { headers: { Authorization: false } });
+      this.saveLogin(res.data, data.email);
       return res.data;
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -205,11 +204,13 @@ class AuthService {
     });
   }
 
-  verifyEmailOTP(email: string, otp: string) {
-    return api.post<LoginResponse>(API.VERIFY_EMAIL_OTP, {
+  async verifyEmailOTP(email: string, otp: string) {
+    const res = await api.post<LoginResponse>(API.VERIFY_EMAIL_OTP, {
       email,
       otp,
-    });
+    }, { headers: { Authorization: false } });
+    this.saveLogin(res.data, email);
+    return res;
   }
 }
 

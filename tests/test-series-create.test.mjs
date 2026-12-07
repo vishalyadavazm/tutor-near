@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as React from "react";
+import * as jsxRuntime from "react/jsx-runtime";
+import { permitted, canManageTest } from "../src/lib/test-series.ts";
+
+const admin = { is_admin: true, permissions: {} };
+const category = { id: 3, name: "SSC", is_active: true };
+
+function find(tree, predicate) {
+  if (!tree || typeof tree !== "object") return null;
+  if (Array.isArray(tree))
+    return tree.map((item) => find(item, predicate)).find(Boolean) ?? null;
+  if (predicate(tree)) return tree;
+  return find(tree.props?.children, predicate);
+}
+
+function harness(
+  file,
+  { services = {}, list, account = admin, props = {} } = {},
+) {
+  const state = [];
+  const effects = [];
+  let cursor = 0;
+  let currentAccount = account;
+  const react = {
+    ...React,
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in state))
+        state[index] = typeof initial === "function" ? initial() : initial;
+      return [
+        state[index],
+        (next) => {
+          state[index] = typeof next === "function" ? next(state[index]) : next;
+        },
+      ];
+    },
+    useRef(initial) {
+      const index = cursor++;
+      if (!(index in state)) state[index] = { current: initial };
+      return state[index];
+    },
+    useEffect(effect) {
+      const index = cursor++;
+      if (!(index in state)) {
+        state[index] = true;
+        effects.push(effect);
+      }
+    },
+  };
+  const exports = {};
+  const code = ts.transpileModule(
+    readFileSync(new URL(file, import.meta.url), "utf8"),
+    {
+      fileName: file,
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2020,
+        esModuleInterop: true,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  ).outputText;
+  vm.runInNewContext(code, {
+    exports,
+    AbortController,
+    Error,
+    require(name) {
+      if (name === "react") return react;
+      if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name === "next/link") return "a";
+      if (name === "next/navigation")
+        return { usePathname: () => "/admin/test-series" };
+      if (name === "@/components/ui/Select") return "test-select";
+      if (name === "@/lib/test-series") return { permitted, canManageTest };
+      if (name === "@/services/test-series.service")
+        return { getActiveTestCategories: async () => [category], ...services };
+      if (name === "@/lib/notifications") return { notifySuccess() {} };
+      if (name === "./PermissionsProvider")
+        return {
+          ModuleGate: "module-gate",
+          usePermissions: () => ({
+            account: currentAccount,
+            email: "teacher@example.test",
+            can: (module, action) => permitted(currentAccount, module, action),
+          }),
+        };
+      if (name === "./SeriesForm") return "series-form";
+      if (name === "./TestUI")
+        return {
+          TestModal: "test-modal",
+          ErrorNote: "error-note",
+          ConfirmDelete: "confirm-delete",
+          Flag: "flag",
+          Pagination: "pagination",
+          primary: "primary",
+          secondary: "secondary",
+          input: "input",
+          card: "card",
+          errorText: (error) => error.message,
+          useTestList: list,
+        };
+      throw new Error(`Unexpected dependency: ${name}`);
+    },
+  });
+  return {
+    tree() {
+      cursor = 0;
+      const tree = exports.default(props);
+      return tree.type === "module-gate"
+        ? tree.props.children.type(tree.props.children.props)
+        : tree;
+    },
+    async flush() {
+      effects.splice(0).forEach((effect) => effect());
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+    account(value) {
+      currentAccount = value;
+    },
+  };
+}
+
+async function filledForm(services = {}, account = admin) {
+  const saved = [];
+  const view = harness("../src/components/test-series/SeriesForm.tsx", {
+    services,
+    account,
+    props: {
+      onClose() {},
+      onSaved() {
+        saved.push(true);
+      },
+    },
+  });
+  view.tree();
+  await view.flush();
+  let tree = view.tree();
+  find(
+    tree,
+    (node) => node.type === "input" && node.props.maxLength === 200,
+  ).props.onChange({ target: { value: " SSC CGL Mock 1 " } });
+  find(
+    tree,
+    (node) => node.props?.["aria-label"] === "Test category",
+  ).props.onValueChange("3");
+  find(
+    tree,
+    (node) => node.type === "input" && node.props.type === "number",
+  ).props.onChange({ target: { value: "60" } });
+  tree = view.tree();
+  return { view, saved, form: find(tree, (node) => node.type === "form") };
+}
+
+test("adding a test sends an active-category draft once, even after repeated submission", async () => {
+  const calls = [];
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  const form = await filledForm({
+    saveTestRecord: async (...args) => {
+      calls.push(args);
+      await pending;
+    },
+  });
+  const first = form.form.props.onSubmit({ preventDefault() {} });
+  await form.form.props.onSubmit({ preventDefault() {} });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), [
+    "series",
+    {
+      name: "SSC CGL Mock 1",
+      description: "",
+      category: 3,
+      duration_minutes: 60,
+      is_active: true,
+      is_published: false,
+    },
+    null,
+  ]);
+  assert.equal(form.saved.length, 0);
+  release();
+  await first;
+  assert.equal(form.saved.length, 1);
+});
+
+test("failed test creation keeps the form open and displays the API error", async () => {
+  const form = await filledForm({
+    saveTestRecord: async () => {
+      throw new Error("Category is no longer active.");
+    },
+  });
+  await form.form.props.onSubmit({ preventDefault() {} });
+  assert.equal(form.saved.length, 0);
+  assert.equal(
+    find(
+      form.view.tree(),
+      (node) =>
+        node.type === "error-note" &&
+        node.props.message === "Category is no longer active.",
+    ).props.message,
+    "Category is no longer active.",
+  );
+});
+
+test("revoked create permission prevents a test draft from being submitted", async () => {
+  let writes = 0;
+  const form = await filledForm({
+    saveTestRecord: async () => {
+      writes += 1;
+    },
+  });
+  form.view.account({ is_admin: false, permissions: {} });
+  const submit = find(form.view.tree(), (node) => node.type === "form");
+  await submit.props.onSubmit({ preventDefault() {} });
+  assert.equal(writes, 0);
+  assert.equal(form.saved.length, 0);
+});
+
+test("a new draft clears old search and publication filters so it appears on the first page", () => {
+  let query;
+  let refreshed = 0;
+  const view = harness("../src/components/test-series/SeriesList.tsx", {
+    props: { basePath: "/admin/test-series" },
+    services: { testFilter: (field, value) => `${field}:contains:${value}` },
+    list: (kind, value) => {
+      query = value;
+      return {
+        data: [],
+        loading: false,
+        error: "",
+        info: { page: value.page, more_records: false },
+        refresh() {
+          refreshed += 1;
+        },
+      };
+    },
+  });
+  let tree = view.tree();
+  find(
+    tree,
+    (node) => node.props?.["aria-label"] === "Search tests by name",
+  ).props.onChange({ target: { value: "Banking" } });
+  find(
+    tree,
+    (node) => node.props?.["aria-label"] === "Publication status",
+  ).props.onValueChange("true");
+  find(view.tree(), (node) => node.type === "form").props.onSubmit({
+    preventDefault() {},
+  });
+  tree = view.tree();
+  assert.match(query.filter, /name:contains:Banking,is_published:eq:true/);
+  find(
+    tree,
+    (node) =>
+      node.type === "button" && node.props.children === "Add test series",
+  ).props.onClick();
+  find(view.tree(), (node) => node.type === "series-form").props.onSaved();
+  view.tree();
+  assert.equal(query.filter, undefined);
+  assert.equal(query.page, 1);
+  assert.equal(refreshed, 1);
+});

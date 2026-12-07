@@ -26,6 +26,7 @@ import {
 import { FiChevronDown } from "react-icons/fi";
 import { MdOutlineWork } from "react-icons/md";
 import AuthService from "@/services/auth.service";
+import { TestSeriesLink } from "@/components/test-series/TestLinks";
 import ContactModal from "@/components/shared/ContactModal";
 import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 import JobPostSlider from "@/components/student/JobPostSlider";
@@ -861,6 +862,7 @@ export default function StudentHome({
 
           {/* Right */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <TestSeriesLink />
             <Link href="/student/enquiries" aria-label="My enquiries" title="My enquiries" className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50">
               <AiOutlineMessage className="h-4.5 w-4.5" />
             </Link>

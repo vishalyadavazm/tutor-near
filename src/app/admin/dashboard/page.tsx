@@ -2,6 +2,7 @@ import Link from "next/link";
 import RequireAuth from "@/components/auth/RequireAuth";
 import AdminStaffLink from "@/components/admin/AdminStaffLink";
 import AdminTeacherVerificationLink from "@/components/admin/AdminTeacherVerificationLink";
+import AdminTestLinks from "@/components/test-series/TestLinks";
 import {
   AiOutlineBook,
   AiOutlineCheckCircle,
@@ -27,6 +28,7 @@ function AdminDashboardPage() {
         </p>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <AdminTestLinks />
           <AdminStaffLink />
           <Link
             href="/admin/enquiries"

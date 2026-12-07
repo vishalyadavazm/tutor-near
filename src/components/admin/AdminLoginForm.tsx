@@ -10,7 +10,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordInput from "@/components/auth/PasswordInput";
 import AuthService, { extractRole } from "@/services/auth.service";
-import { clearAuth, saveRole } from "@/utils/auth";
+import { clearAuth } from "@/utils/auth";
 
 type AccountType = "admin" | "staff";
 
@@ -43,7 +43,6 @@ export default function AdminLoginForm() {
         return;
       }
 
-      saveRole(authenticatedRole);
       notifySuccess("Welcome back! You’re signed in.", "auth-login");
       router.replace("/admin/dashboard");
     } catch (error) {

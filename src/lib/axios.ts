@@ -18,7 +18,7 @@ api.interceptors.request.use(
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("authToken");
 
-      if (token) {
+      if (token && config.headers.Authorization !== false) {
         config.headers.Authorization = `Bearer ${token}`;
       }
     }

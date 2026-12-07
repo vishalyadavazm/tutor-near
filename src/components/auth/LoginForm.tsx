@@ -11,8 +11,8 @@ import { AiOutlineMail } from "react-icons/ai";
 import PasswordInput from "./PasswordInput";
 import OTPLogin from "./OTPLogin";
 import { loginSchema, LoginFormData } from "@/lib/validations";
-import AuthService, { extractRole } from "@/services/auth.service";
-import { saveRole, redirectByRole } from "@/utils/auth";
+import AuthService from "@/services/auth.service";
+import { redirectByRole } from "@/utils/auth";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 
@@ -34,9 +34,7 @@ export default function LoginForm() {
     setSubmitError("");
 
     try {
-      const res = await AuthService.login(data);
-      const roleFromApi = extractRole(res);
-      if (roleFromApi) saveRole(roleFromApi);
+      await AuthService.login(data);
       notifySuccess("Welcome back! You’re signed in.", "auth-login");
       redirectByRole(router);
     } catch (error) {

@@ -1,4 +1,23 @@
-import { ACCOUNT_PROFILE_KEY } from "@/utils/account";
+import { ACCOUNT_PROFILE_KEY, type AccountProfile } from "@/utils/account";
+
+/** Replace the previous identity before notifying session subscribers. */
+export const replaceAuthenticatedSession = ({ token, role, account }: {
+    token?: string;
+    role: string | null;
+    account: AccountProfile;
+}) => {
+    if (token) localStorage.setItem("authToken", token);
+    else localStorage.removeItem("authToken");
+    if (role) localStorage.setItem("userRole", role);
+    else localStorage.removeItem("userRole");
+    localStorage.setItem(ACCOUNT_PROFILE_KEY, JSON.stringify(account));
+    localStorage.setItem("authSession", "true");
+    localStorage.setItem("authSessionId", globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+    window.dispatchEvent(new Event("auth-state-change"));
+};
+
+export const getAuthSessionIdSnapshot = () =>
+    typeof window === "undefined" ? null : localStorage.getItem("authSessionId");
 
 export const saveToken = (token: string) => {
     localStorage.setItem("authToken", token);
@@ -49,6 +68,7 @@ export const clearAuth = () => {
     localStorage.removeItem(ACCOUNT_PROFILE_KEY);
     localStorage.removeItem("authToken");
     localStorage.removeItem("authSession");
+    localStorage.removeItem("authSessionId");
     localStorage.removeItem("userRole");
     if (typeof window !== "undefined") window.dispatchEvent(new Event("auth-state-change"));
 };

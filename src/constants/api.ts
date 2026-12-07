@@ -1,4 +1,10 @@
 export const API = {
+  PERMISSION_ME: "/permission/me",
+  PERMISSION_MATRIX: "/permission/matrix",
+  PERMISSION_MODULES: "/permission/modules",
+  TEST_CATEGORIES: "/test-series/categories",
+  TEST_SERIES: "/test-series/series",
+  TEST_QUESTIONS: "/test-series/questions",
   LOGIN: "/auth/passwordlogin/",
   ADMIN_LOGIN: "/auth/adminpasswordlogin",
   REGISTER_STAFF: "/auth/registerstaffnewuser",
