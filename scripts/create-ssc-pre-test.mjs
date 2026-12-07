@@ -3,25 +3,7 @@ import { createInterface, emitKeypressEvents } from "node:readline";
 import { stdin, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 import { paperQuestions, uploadPaper } from "./lib/ssc-pre-paper.mjs";
-
-const paperPath = new URL(
-  "../data/test-series/ssc-pre-cgl-tier-1.json",
-  import.meta.url,
-);
-const args = process.argv.slice(2);
-const allowed = new Set(["--dry-run", "--help", "--resume-id"]);
-let resumeId;
-for (let i = 0; i < args.length; i += 1) {
-  if (!allowed.has(args[i]))
-    throw new Error(
-      "Unsupported argument. Use --help. Credentials must not be passed as arguments.",
-    );
-  if (args[i] === "--resume-id") {
-    resumeId = Number(args[++i]);
-    if (!Number.isSafeInteger(resumeId) || resumeId < 1)
-      throw new Error("Provide a positive draft ID after --resume-id.");
-  }
-}
+import { paperFiles, parsePaperOptions } from "./lib/ssc-paper-library.mjs";
 
 async function promptEmail() {
   const reader = createInterface({ input: stdin, output: stdout });
@@ -74,21 +56,32 @@ async function promptPassword() {
 }
 
 async function main() {
-  if (args.includes("--help")) {
+  const options = parsePaperOptions(process.argv.slice(2));
+  if (options.help) {
     console.log(
-      "Create the SSC CGL Tier-I 30-question practice paper as a UAT draft.\n\nnode scripts/create-ssc-pre-test.mjs --dry-run\nnode scripts/create-ssc-pre-test.mjs\nnode scripts/create-ssc-pre-test.mjs --resume-id 123\n\nCredentials are requested interactively and are never written to disk. Nothing is published automatically.",
+      "Create SSC CGL Tier-I 30-question practice papers as UAT drafts.\n\nnode scripts/create-ssc-pre-test.mjs --list\nnode scripts/create-ssc-pre-test.mjs --all --dry-run\nnode scripts/create-ssc-pre-test.mjs --set 2\nnode scripts/create-ssc-pre-test.mjs --all\nnode scripts/create-ssc-pre-test.mjs --set 2 --resume-id 123\n\nCredentials are requested once, interactively, and are never written to disk. Nothing is published automatically.",
     );
     return;
   }
-  const paper = JSON.parse(readFileSync(paperPath, "utf8"));
-  const questions = paperQuestions(paper);
-  console.log(
-    `${paper.name}\n${questions.length} questions · ${questions.length * paper.marks_per_question} marks · ${paper.duration_minutes} minutes · -${paper.negative_marks} per wrong answer`,
-  );
-  if (args.includes("--dry-run")) {
+  const papers = paperFiles
+    .map((file, index) => ({
+      set: index + 1,
+      path: new URL(`../data/test-series/${file}`, import.meta.url),
+    }))
+    .filter((entry) => options.list || options.all || entry.set === options.set)
+    .map((entry) => ({
+      ...entry,
+      paper: JSON.parse(readFileSync(entry.path, "utf8")),
+    }));
+  for (const entry of papers) {
+    const questions = paperQuestions(entry.paper);
     console.log(
-      `Validated: ${fileURLToPath(paperPath)}\nNo API requests were made.`,
+      `Set ${entry.set}: ${entry.paper.name}\n${questions.length} questions · ${questions.length * entry.paper.marks_per_question} marks · ${entry.paper.duration_minutes} minutes · -${entry.paper.negative_marks} per wrong answer`,
     );
+    if (options.dryRun) console.log(`Validated: ${fileURLToPath(entry.path)}`);
+  }
+  if (options.dryRun || options.list) {
+    console.log("No API requests were made.");
     return;
   }
   if (!stdin.isTTY)
@@ -157,22 +150,25 @@ async function main() {
   } finally {
     password = "";
   }
-  const result = await uploadPaper(api, paper, {
-    resumeId,
-    onProgress(progress) {
-      if (progress.stage === "draft")
-        console.log(
-          `Draft ID: ${progress.id}. If interrupted, resume with --resume-id ${progress.id}.`,
-        );
-      else
-        console.log(
-          `Questions verified/saved: ${progress.completed}/${progress.total}`,
-        );
-    },
-  });
-  console.log(
-    `Verified test ${result.id}: ${result.questions} questions (${result.is_published ? "already published" : "draft"}).\nOpen /admin/test-series/${result.id} in your frontend to review${result.is_published ? "." : " and publish."}`,
-  );
+  for (const entry of papers) {
+    console.log(`Uploading set ${entry.set}: ${entry.paper.name}`);
+    const result = await uploadPaper(api, entry.paper, {
+      resumeId: options.resumeId,
+      onProgress(progress) {
+        if (progress.stage === "draft")
+          console.log(
+            `Draft ID: ${progress.id}. Resume with --set ${entry.set} --resume-id ${progress.id}.`,
+          );
+        else
+          console.log(
+            `Questions verified/saved: ${progress.completed}/${progress.total}`,
+          );
+      },
+    });
+    console.log(
+      `Verified test ${result.id}: ${result.questions} questions (${result.is_published ? "already published" : "draft"}).\nOpen /admin/test-series/${result.id} in your frontend to review${result.is_published ? "." : " and publish."}`,
+    );
+  }
 }
 
 main().catch((error) => {

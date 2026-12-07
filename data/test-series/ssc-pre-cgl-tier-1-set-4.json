@@ -1,0 +1,264 @@
+{
+  "name": "SSC PRE - CGL Tier 1 Practice Test 4",
+  "category_name": "SSC",
+  "duration_minutes": 18,
+  "marks_per_question": 2,
+  "negative_marks": 0.5,
+  "description": "Original SSC CGL Tier-I short practice paper 4 in English: 8 Reasoning, 7 General Awareness, 8 Quantitative Aptitude and 7 English questions. Maximum 60 marks. Correct: +2; wrong: -0.5; skipped: 0. Uses an 18-minute overall timer; not an official previous-year paper or a full examination with sectional timers.",
+  "sources": [
+    "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf",
+    "https://indiacode.gov.in/server/api/core/bitstreams/2bd776ff-891e-444c-9344-f63df7b299fc/content",
+    "https://victoriamemorial-cal.org/",
+    "https://science.nasa.gov/earth/explore/nasa-knows-the-ozone-hole/",
+    "https://www.ncert.nic.in/textbook/pdf/iesc110.pdf",
+    "https://science.nasa.gov/solar-system/asteroids/",
+    "https://www.who.int/about/contact-us"
+  ],
+  "questions": [
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Find the next term: 7, 10, 16, 28, 52, ?",
+      "options": ["104", "96", "108", "100"],
+      "correct_option": 3,
+      "explanation": "The successive differences are 3, 6, 12 and 24, doubling each time. The next difference is 48, so the next term is 52+48=100."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Complete the analogy: Thermometer : Temperature :: Barometer : ?",
+      "options": ["Humidity", "Wind speed", "Rainfall", "Atmospheric pressure"],
+      "correct_option": 3,
+      "explanation": "A thermometer measures temperature; a barometer measures atmospheric pressure. The analogy pairs instruments with the quantities they measure."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "In a code, CAT is written as 3120 by joining its letters' alphabet positions. How is DOG written?",
+      "options": ["4517", "5147", "4158", "4157"],
+      "correct_option": 3,
+      "explanation": "D is the 4th letter, O the 15th and G the 7th. Joining 4, 15 and 7 gives 4157."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Complete the letter series: A, C, F, J, O, ?",
+      "options": ["V", "U", "T", "W"],
+      "correct_option": 1,
+      "explanation": "The alphabet-position gaps are 2, 3, 4 and 5. Adding the next gap, 6, to O at position 15 gives position 21, U."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "If 1 January 2024 was a Monday, what day of the week was 1 March 2024?",
+      "options": ["Friday", "Sunday", "Saturday", "Thursday"],
+      "correct_option": 0,
+      "explanation": "January has 31 days and February 2024 has 29 because 2024 is a leap year. Sixty days shift the weekday by 60 mod 7=4 days, from Monday to Friday."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "In a class of 40 students ranked without ties, A is 11th from the top and B is 15th from the bottom. How many students are between A and B?",
+      "options": ["16", "14", "13", "15"],
+      "correct_option": 1,
+      "explanation": "B's rank from the top is 40−15+1=26. The students strictly between ranks 11 and 26 number 26−11−1=14."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Statements: Some engineers are artists. No artist is a doctor. Which conclusion necessarily follows?",
+      "options": [
+        "Some engineers are not doctors.",
+        "All doctors are engineers.",
+        "No engineer is a doctor.",
+        "All artists are engineers."
+      ],
+      "correct_option": 0,
+      "explanation": "At least some engineers are artists, and every artist is excluded from the doctor group. Those particular engineers are therefore not doctors; the statements say nothing about all engineers."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Among 60 students, 35 play cricket, 30 play football and 15 play both. How many play neither sport?",
+      "options": ["10", "20", "15", "5"],
+      "correct_option": 0,
+      "explanation": "The number playing at least one sport is 35+30−15=50. Subtracting this from 60 leaves 10 who play neither."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which Constitutional Amendment added the word 'Secular' to India's Preamble?",
+      "options": [
+        "Forty-fourth Amendment",
+        "Eighty-sixth Amendment",
+        "Forty-second Amendment",
+        "Seventy-third Amendment"
+      ],
+      "correct_option": 2,
+      "explanation": "The Forty-second Amendment of 1976 added 'Socialist' and 'Secular' to the Preamble and changed 'unity of the Nation' to 'unity and integrity of the Nation'."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Under Article 155 of the Constitution, who appoints the Governor of an Indian state?",
+      "options": [
+        "The President of India",
+        "The state's Legislative Assembly",
+        "The Prime Minister acting alone",
+        "The state's Chief Minister"
+      ],
+      "correct_option": 0,
+      "explanation": "Article 155 provides that the Governor is appointed by the President of India by a warrant under the President's hand and seal."
+    },
+    {
+      "section": "General Awareness",
+      "text": "The Victoria Memorial Hall is situated in which Indian city?",
+      "options": ["Delhi", "Kolkata", "Chennai", "Mumbai"],
+      "correct_option": 1,
+      "explanation": "Victoria Memorial Hall is in Kolkata, West Bengal. It is a museum housed in a prominent white-marble building."
+    },
+    {
+      "section": "General Awareness",
+      "text": "In which atmospheric layer is most of Earth's protective ozone layer found?",
+      "options": ["Thermosphere", "Mesosphere", "Stratosphere", "Troposphere"],
+      "correct_option": 2,
+      "explanation": "Most atmospheric ozone is in the stratosphere, where it absorbs much of the Sun's harmful ultraviolet radiation."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Why can sound not travel through a perfect vacuum?",
+      "options": [
+        "Sound needs material particles to transmit vibrations.",
+        "Sound travels only in liquids.",
+        "Sound cannot travel through gases.",
+        "A vacuum is always too cold."
+      ],
+      "correct_option": 0,
+      "explanation": "Sound is a mechanical wave and needs a material medium. A perfect vacuum has no material particles to pass the vibration along."
+    },
+    {
+      "section": "General Awareness",
+      "text": "The main asteroid belt of the Solar System lies mainly between the orbits of which two planets?",
+      "options": [
+        "Earth and Mars",
+        "Venus and Earth",
+        "Jupiter and Saturn",
+        "Mars and Jupiter"
+      ],
+      "correct_option": 3,
+      "explanation": "Most main-belt asteroids orbit the Sun between Mars and Jupiter. The belt contains many rocky remnants from the early Solar System."
+    },
+    {
+      "section": "General Awareness",
+      "text": "In which city is the headquarters of the World Health Organization located?",
+      "options": ["Vienna", "Paris", "Geneva", "New York"],
+      "correct_option": 2,
+      "explanation": "WHO's headquarters is in Geneva, Switzerland. New York hosts the United Nations headquarters, while Paris hosts UNESCO headquarters."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "An article bought for ₹5,000 is sold for ₹4,600. What is the loss percentage?",
+      "options": ["6%", "10%", "8%", "12%"],
+      "correct_option": 2,
+      "explanation": "The loss is ₹400. Loss percentage=(400/5,000)×100=8%."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the average of the first ten positive odd integers?",
+      "options": ["9", "10", "11", "12"],
+      "correct_option": 1,
+      "explanation": "The first ten positive odd integers run from 1 to 19. Their average is (1+19)/2=10; alternatively, their sum is 10²=100."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the smallest non-negative integer that must be added to 1,000 to make it divisible by 16?",
+      "options": ["8", "12", "16", "4"],
+      "correct_option": 0,
+      "explanation": "1,000 leaves remainder 8 when divided by 16. Adding 16−8=8 gives 1,008, which is 16×63."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A rectangle's length and breadth are in the ratio 5:3. Its perimeter is 64 cm. Find its area.",
+      "options": ["192 cm²", "256 cm²", "240 cm²", "320 cm²"],
+      "correct_option": 2,
+      "explanation": "Let the sides be 5x and 3x. Then 2(8x)=64, so x=4. The sides are 20 cm and 12 cm, giving area 240 cm²."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Two inlet pipes fill a tank in 12 hours and 18 hours respectively. A drain empties a full tank in 36 hours. With all three open, how long does the empty tank take to fill?",
+      "options": ["9 hours", "10 hours", "8 hours", "12 hours"],
+      "correct_option": 0,
+      "explanation": "The net filling rate is 1/12+1/18−1/36=(3+2−1)/36=1/9 tank per hour. Hence filling takes 9 hours."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A 40-litre solution contains 25% acid by volume. If 10 litres of water are added and volumes are additive, what is the new acid percentage?",
+      "options": ["22.5%", "20%", "25%", "15%"],
+      "correct_option": 1,
+      "explanation": "The acid volume remains 25% of 40=10 litres. The total volume becomes 50 litres, so the new percentage is (10/50)×100=20%."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the volume of a sphere of radius 3 cm?",
+      "options": ["12π cm³", "36π cm³", "27π cm³", "18π cm³"],
+      "correct_option": 1,
+      "explanation": "The volume of a sphere is (4/3)πr³. With radius 3 cm, this is (4/3)π×27=36π cm³."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Find the median of: 14, 22, 18, 31, 25.",
+      "options": ["24", "18", "22", "25"],
+      "correct_option": 2,
+      "explanation": "Arrange the numbers as 14, 18, 22, 25, 31. The middle, third value is 22."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct verb: Neither of the two answers ___ correct.",
+      "options": ["are", "is", "have", "were being"],
+      "correct_option": 1,
+      "explanation": "In standard formal agreement, 'neither' is singular. Therefore the sentence takes 'is': Neither of the two answers is correct."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct preposition: She insisted ___ paying the bill herself.",
+      "options": ["to", "for", "at", "on"],
+      "correct_option": 3,
+      "explanation": "The expression is 'insist on' followed by a noun or gerund. Hence 'insisted on paying' is correct."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the synonym of PRUDENT.",
+      "options": ["Wasteful", "Reckless", "Cautious", "Impulsive"],
+      "correct_option": 2,
+      "explanation": "Prudent describes careful, sensible judgement. Cautious is the closest synonym; the other choices suggest a lack of care or restraint."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the antonym of HOSTILE.",
+      "options": ["Antagonistic", "Friendly", "Aggressive", "Unfriendly"],
+      "correct_option": 1,
+      "explanation": "Hostile means unfriendly or antagonistic. Friendly expresses the opposite attitude."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the word that preserves parallel structure: She enjoys reading, swimming and ___.",
+      "options": ["to cycle", "cycled", "cycles", "cycling"],
+      "correct_option": 3,
+      "explanation": "Reading and swimming are gerund forms, so the third activity should also be a gerund: cycling."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "What does the expression 'at sixes and sevens' mean?",
+      "options": [
+        "Exactly on time",
+        "In complete agreement",
+        "Extremely wealthy",
+        "In confusion or disorder"
+      ],
+      "correct_option": 3,
+      "explanation": "The expression describes a state of confusion or disorganisation. It does not refer to agreement, wealth or punctuality."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct passive form of: They are repairing the road.",
+      "options": [
+        "The road is being repaired by them.",
+        "The road was repaired by them.",
+        "The road is repaired by them every day.",
+        "The road has been repaired by them."
+      ],
+      "correct_option": 0,
+      "explanation": "The active sentence uses the present continuous. Its passive form therefore uses 'is being repaired', preserving both the tense and the ongoing action."
+    }
+  ]
+}

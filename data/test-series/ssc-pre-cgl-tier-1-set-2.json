@@ -1,0 +1,250 @@
+{
+  "name": "SSC PRE - CGL Tier 1 Practice Test 2",
+  "category_name": "SSC",
+  "duration_minutes": 18,
+  "marks_per_question": 2,
+  "negative_marks": 0.5,
+  "description": "Original SSC CGL Tier-I short practice paper 2 in English: 8 Reasoning, 7 General Awareness, 8 Quantitative Aptitude and 7 English questions. Maximum 60 marks. Correct: +2; wrong: -0.5; skipped: 0. Uses an 18-minute overall timer; not an official previous-year paper or a full examination with sectional timers.",
+  "sources": [
+    "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf",
+    "https://sansad.in/ls/library/statue/186",
+    "https://indiacode.gov.in/server/api/core/bitstreams/2bd776ff-891e-444c-9344-f63df7b299fc/content",
+    "https://ncert.nic.in/textbook/pdf/iess101.pdf",
+    "https://www.nist.gov/pml/owm/si-units-mass",
+    "https://www.ncert.nic.in/textbook/pdf/iesc102.pdf",
+    "https://whc.unesco.org/en/list/524/",
+    "https://whc.unesco.org/en/list/232/"
+  ],
+  "questions": [
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Find the missing term: 3, 8, 18, 38, 78, ?",
+      "options": ["158", "156", "160", "162"],
+      "correct_option": 0,
+      "explanation": "Each term is twice the previous term plus 2: 3×2+2=8 and 8×2+2=18. Hence the next term is 78×2+2=158."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Which number does not belong to the group: 64, 125, 216, 324?",
+      "options": ["324", "216", "125", "64"],
+      "correct_option": 0,
+      "explanation": "64=4³, 125=5³ and 216=6³ are perfect cubes. 324 is not the cube of an integer."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "In a code, MANGO is written as OGNAM. How is LETTER written using the same rule?",
+      "options": ["RTETEL", "RETLET", "RELTET", "RETTEL"],
+      "correct_option": 3,
+      "explanation": "The letters are written in reverse order. Reversing L-E-T-T-E-R gives R-E-T-T-E-L."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Complete the letter-pair series: AZ, BY, CX, ?",
+      "options": ["DW", "DX", "EV", "EW"],
+      "correct_option": 0,
+      "explanation": "The first letters move forward A, B, C, D, while the second letters move backward Z, Y, X, W. The next pair is DW."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Meera is 14th from the top and 19th from the bottom in a ranking with no ties. How many students are ranked?",
+      "options": ["33", "34", "31", "32"],
+      "correct_option": 3,
+      "explanation": "The total is top rank + bottom rank − 1, because Meera is counted twice. Thus 14+19−1=32."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "R is taller than P but shorter than Q. S is shorter than P. T is taller than Q. Who is the tallest?",
+      "options": ["R", "T", "Q", "P"],
+      "correct_option": 1,
+      "explanation": "The descending order is T, Q, R, P, S. Therefore T is the tallest."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "What is the smaller angle between the hands of a clock at 3:20?",
+      "options": ["10°", "30°", "20°", "40°"],
+      "correct_option": 2,
+      "explanation": "At 3:20 the minute hand is at 20×6=120°. The hour hand is at 3×30+20×0.5=100°. Their smaller angle is 20°."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Statements: Some authors are poets. All poets are readers. Which conclusion necessarily follows?",
+      "options": [
+        "All readers are poets.",
+        "Some authors are readers.",
+        "All authors are readers.",
+        "No author is a reader."
+      ],
+      "correct_option": 1,
+      "explanation": "The authors who are poets must also be readers, because every poet is a reader. The statement does not establish that all authors are readers."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Who chaired the Drafting Committee of India's Constituent Assembly?",
+      "options": [
+        "B. R. Ambedkar",
+        "Vallabhbhai Patel",
+        "Rajendra Prasad",
+        "Jawaharlal Nehru"
+      ],
+      "correct_option": 0,
+      "explanation": "B. R. Ambedkar chaired the Drafting Committee. Rajendra Prasad was President of the Constituent Assembly, a different position."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Fundamental Duties are listed in which Part of the Constitution of India?",
+      "options": ["Part V", "Part IV", "Part IVA", "Part III"],
+      "correct_option": 2,
+      "explanation": "Fundamental Duties appear in Part IVA under Article 51A. They were introduced by the Constitution's Forty-second Amendment in 1976."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which longitude is the Standard Meridian used for Indian Standard Time?",
+      "options": ["90° E", "75° E", "68°7′ E", "82°30′ E"],
+      "correct_option": 3,
+      "explanation": "Indian Standard Time is based on 82°30′ east longitude. At 5½ hours east of Greenwich, this corresponds to UTC+5:30."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which SI unit measures force?",
+      "options": ["Pascal", "Watt", "Joule", "Newton"],
+      "correct_option": 3,
+      "explanation": "Force is measured in newtons, equivalent to kg·m/s². Joule measures energy, pascal measures pressure and watt measures power."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which cell organelles are commonly called the powerhouses of the cell?",
+      "options": ["Golgi bodies", "Ribosomes", "Lysosomes", "Mitochondria"],
+      "correct_option": 3,
+      "explanation": "Mitochondria produce much of a cell's ATP during aerobic respiration, supplying usable energy for cellular activities."
+    },
+    {
+      "section": "General Awareness",
+      "text": "The Great Stupa at Sanchi is located in which state?",
+      "options": ["Bihar", "Uttar Pradesh", "Madhya Pradesh", "Rajasthan"],
+      "correct_option": 2,
+      "explanation": "Sanchi's Buddhist monuments, including the Great Stupa, are in Madhya Pradesh."
+    },
+    {
+      "section": "General Awareness",
+      "text": "In which city is Humayun's Tomb located?",
+      "options": ["Jaipur", "Lucknow", "Delhi", "Agra"],
+      "correct_option": 2,
+      "explanation": "Humayun's Tomb is in Delhi. It is an important example of a Mughal garden-tomb."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Two salaries are in the ratio 3:5. Their difference is ₹4,800. What is their sum?",
+      "options": ["₹14,400", "₹19,200", "₹24,000", "₹16,800"],
+      "correct_option": 1,
+      "explanation": "The difference of two ratio parts equals ₹4,800, so one part is ₹2,400. Their sum is eight parts: 8×2,400=₹19,200."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Two positive integers are in the ratio 4:7 and their HCF is 9. What is their LCM?",
+      "options": ["126", "504", "189", "252"],
+      "correct_option": 3,
+      "explanation": "Since 4 and 7 are coprime, the numbers are 36 and 63. Their LCM is 4×7×9=252."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What single discount is equivalent to successive discounts of 10% and 20%?",
+      "options": ["28%", "25%", "30%", "32%"],
+      "correct_option": 0,
+      "explanation": "The customer pays 0.90×0.80=0.72 of the marked price. The equivalent discount is therefore 1−0.72=28%."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A vessel contains 20 litres of milk and 5 litres of water, uniformly mixed. Five litres of the mixture are removed and replaced with water. What is the new milk-to-water ratio?",
+      "options": ["9:16", "16:9", "4:1", "3:2"],
+      "correct_option": 1,
+      "explanation": "The removed mixture contains 4 litres of milk and 1 litre of water. After replacement, milk is 16 litres and water is 4+5=9 litres. The ratio is 16:9."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A boat travels downstream at 18 km/h and upstream at 10 km/h. What is the speed of the current?",
+      "options": ["8 km/h", "14 km/h", "4 km/h", "5 km/h"],
+      "correct_option": 2,
+      "explanation": "The current's speed is half the difference between downstream and upstream speeds: (18−10)/2=4 km/h."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Find the volume of a cylinder of radius 7 cm and height 10 cm. Use π=22/7.",
+      "options": ["1,540 cm³", "3,080 cm³", "770 cm³", "440 cm³"],
+      "correct_option": 0,
+      "explanation": "Volume=πr²h=(22/7)×7²×10=1,540 cm³."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "If x+1/x=5 and x is nonzero, what is x²+1/x²?",
+      "options": ["27", "20", "23", "25"],
+      "correct_option": 2,
+      "explanation": "Squaring gives x²+2+1/x²=25. Subtracting 2 gives x²+1/x²=23."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Of 500 students, 40% choose Mathematics, 30% Science, 20% English and 10% other subjects. Each student chooses one subject. How many choose Mathematics or Science?",
+      "options": ["400", "350", "300", "250"],
+      "correct_option": 1,
+      "explanation": "Mathematics and Science together account for 40%+30%=70% of the students. Hence the count is 0.70×500=350."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct verb: Neither Ravi nor his friends ___ present at yesterday's meeting.",
+      "options": ["is", "has been", "were", "was"],
+      "correct_option": 2,
+      "explanation": "With neither...nor, the verb agrees with the nearer subject. Here 'friends' is plural, and the meeting was yesterday, so 'were' is correct."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct preposition: She is proficient ___ mathematics.",
+      "options": ["for", "in", "by", "of"],
+      "correct_option": 1,
+      "explanation": "The standard expression is 'proficient in' a subject or skill. Thus 'proficient in mathematics' is correct."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the word closest in meaning to CANDID.",
+      "options": ["Timid", "Frank", "Secretive", "Careless"],
+      "correct_option": 1,
+      "explanation": "Candid means frank, honest and direct in expression. It does not mean secretive or timid."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the antonym of EXPAND.",
+      "options": ["Enlarge", "Contract", "Increase", "Extend"],
+      "correct_option": 1,
+      "explanation": "To expand is to become larger; to contract is to become smaller. The other options have meanings close to expand."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "What is the scientific study of plants called?",
+      "options": ["Botany", "Zoology", "Geology", "Ecology"],
+      "correct_option": 0,
+      "explanation": "Botany is the study of plants. Zoology concerns animals, geology concerns the Earth, and ecology studies organisms and their environment."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "What does the idiom 'once in a blue moon' mean?",
+      "options": [
+        "Every month",
+        "At midnight",
+        "Without warning",
+        "Very rarely"
+      ],
+      "correct_option": 3,
+      "explanation": "The idiom describes something that occurs very rarely, rather than at a particular time of day or every month."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Using the usual past-tense backshift in reported speech, choose the correct form of: She said, 'I am tired.'",
+      "options": [
+        "She said that she was tired.",
+        "She said that she had tired.",
+        "She said that she were tired.",
+        "She said that I was tired."
+      ],
+      "correct_option": 0,
+      "explanation": "The speaker's 'I' becomes 'she', and 'am' changes to 'was' under the stated past-tense backshift. The correct sentence is 'She said that she was tired.'"
+    }
+  ]
+}

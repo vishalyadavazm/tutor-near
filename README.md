@@ -133,16 +133,18 @@ Students and parents see a Test Series section on their profile and an entry on 
 
 The [Test Attempts API](https://uat-backend.thepolyvalent.in/apidoc#test-attempts) permits one attempt per user per test. Starting resumes an existing attempt; a finished attempt opens its result. Answers save per question, empty selections clear an answer, and failed saves stay visible with retry/discard controls. The timer uses server `remaining_seconds`, corrects after saves, and submits on expiry after the active answer request completes. All marks, counts, ranks and explanations come from the server. In-progress attempts never show correct answers or explanations. My Attempts requests only the current user's records using the user ID from `/permission/me`.
 
-### SSC PRE practice paper
+### SSC PRE practice papers
 
-`data/test-series/ssc-pre-cgl-tier-1.json` contains an original English-language SSC CGL Tier-I practice paper: 30 questions, four subjects, 60 marks, 18 minutes, and a 0.5-mark deduction per wrong answer. It is a short practice paper, with an overall timer, rather than a reproduction of the full official examination.
+`data/test-series/` contains four original English-language SSC CGL Tier-I practice papers, with 120 distinct questions in total. Each paper has 30 questions across four subjects, 60 marks, an 18-minute overall timer, and a 0.5-mark deduction per wrong answer. These are short practice papers, rather than official previous-year papers or reproductions of the full examination. The original paper is `ssc-pre-cgl-tier-1.json`; papers 2–4 are `ssc-pre-cgl-tier-1-set-2.json`, `ssc-pre-cgl-tier-1-set-3.json`, and `ssc-pre-cgl-tier-1-set-4.json`. Every question has an answer and explanation; factual reference sources are recorded in each file.
 
 ```bash
-node scripts/create-ssc-pre-test.mjs --dry-run
-node scripts/create-ssc-pre-test.mjs
+node scripts/create-ssc-pre-test.mjs --list
+node scripts/create-ssc-pre-test.mjs --all --dry-run
+node scripts/create-ssc-pre-test.mjs --set 2
+node scripts/create-ssc-pre-test.mjs --all
 ```
 
-The upload command asks for a UAT Admin email and a hidden password locally. It keeps login cookies in memory and never stores credentials in the repository. It creates or reuses the matching SSC category and owned draft, uploads the 30 questions, verifies them, and prints the draft ID. Nothing is published automatically. Open the draft in Admin to review and publish it. If interrupted, use `node scripts/create-ssc-pre-test.mjs --resume-id YOUR_DRAFT_ID`; matching saved questions are skipped, and existing edits are never overwritten. The paper and answer key are kept outside the public frontend bundle.
+The upload command asks for a UAT Admin email and a hidden password locally, once for the selected papers. It keeps login cookies in memory and never stores credentials in the repository. It creates or reuses the matching SSC category and owned drafts, uploads and verifies each paper's 30 questions, and prints the draft IDs. Already imported matching questions are skipped, so `--all` can be rerun after an interruption. Nothing is published automatically. Open each draft in Admin to review and publish it. To resume a particular draft, use `node scripts/create-ssc-pre-test.mjs --set 2 --resume-id YOUR_DRAFT_ID`; existing edits are never overwritten. Running without `--set` or `--all` keeps the original behaviour of uploading paper 1. The papers and answer keys are kept outside the public frontend bundle.
 
 ## Authentication and Authorization
 

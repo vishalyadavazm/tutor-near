@@ -1,0 +1,250 @@
+{
+  "name": "SSC PRE - CGL Tier 1 Practice Test 3",
+  "category_name": "SSC",
+  "duration_minutes": 18,
+  "marks_per_question": 2,
+  "negative_marks": 0.5,
+  "description": "Original SSC CGL Tier-I short practice paper 3 in English: 8 Reasoning, 7 General Awareness, 8 Quantitative Aptitude and 7 English questions. Maximum 60 marks. Correct: +2; wrong: -0.5; skipped: 0. Uses an 18-minute overall timer; not an official previous-year paper or a full examination with sectional timers.",
+  "sources": [
+    "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf",
+    "https://indiacode.gov.in/server/api/core/bitstreams/2bd776ff-891e-444c-9344-f63df7b299fc/content",
+    "https://www.ceo.kerala.gov.in/faq",
+    "https://cbseacademic.nic.in/web_material/Manuals/Teachers_handbook-Science.pdf",
+    "https://science.nasa.gov/jupiter/jupiter-facts/",
+    "https://www.pib.gov.in/newsite/erelcontent.aspx?lang=2&reg=48&relid=104579",
+    "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/experiences/art/dance-forms.html",
+    "https://ncert.nic.in/pdf/publication/otherpublications/Teachers_Handbook_for_Class_7_Science.pdf"
+  ],
+  "questions": [
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Find the missing term: 2, 6, 12, 20, 30, ?",
+      "options": ["42", "46", "40", "44"],
+      "correct_option": 0,
+      "explanation": "The differences are 4, 6, 8 and 10. Adding the next even difference, 12, to 30 gives 42. Equivalently, the terms are n(n+1)."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Using cyclic alphabetical order, complete the series: M, Q, U, Y, ?",
+      "options": ["E", "B", "D", "C"],
+      "correct_option": 3,
+      "explanation": "Each letter moves four places forward. After Y, the steps are Z, A, B, C. Thus the next letter is C."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Complete the analogy: Book : Author :: Painting : ?",
+      "options": ["Museum", "Colour", "Canvas", "Artist"],
+      "correct_option": 3,
+      "explanation": "An author creates a book; similarly, an artist creates a painting. The relationship concerns the creator, not the location or material."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "If A=1, B=2, ..., Z=26 and a word's value is the sum of its letter values, what is the value of CODE?",
+      "options": ["29", "27", "26", "31"],
+      "correct_option": 1,
+      "explanation": "C=3, O=15, D=4 and E=5. Their sum is 3+15+4+5=27."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "A person faces west, turns 90° clockwise, then 180°, and finally 90° anticlockwise. Which direction is the person now facing?",
+      "options": ["East", "North", "West", "South"],
+      "correct_option": 0,
+      "explanation": "From west, a 90° clockwise turn faces north. A 180° turn then faces south. Turning 90° anticlockwise from south faces east."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "If '+' means division, '×' means addition and '−' means multiplication, evaluate 18 + 3 × 4 − 2 using the usual order of operations after replacing the symbols.",
+      "options": ["24", "20", "10", "14"],
+      "correct_option": 3,
+      "explanation": "Replacing the symbols gives 18÷3+4×2. Division and multiplication come first, so the result is 6+8=14."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Ravi, a man who is his father's only son, points to a girl and says, 'She is the daughter of my father's only son.' How is the girl related to Ravi?",
+      "options": ["Sister", "Daughter", "Niece", "Cousin"],
+      "correct_option": 1,
+      "explanation": "Ravi's father's only son is Ravi himself. The girl is therefore Ravi's daughter."
+    },
+    {
+      "section": "General Intelligence and Reasoning",
+      "text": "Statements: All pens are stationery items. No stationery item is food. Which conclusion necessarily follows?",
+      "options": [
+        "No pen is food.",
+        "All food items are pens.",
+        "All stationery items are pens.",
+        "Some pens are food."
+      ],
+      "correct_option": 0,
+      "explanation": "Every pen belongs to the stationery group, and that entire group excludes food. Therefore no pen can be food."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which Article of India's Constitution abolishes untouchability?",
+      "options": ["Article 21", "Article 17", "Article 14", "Article 19"],
+      "correct_option": 1,
+      "explanation": "Article 17 abolishes untouchability and forbids its practice in any form. It is part of the Fundamental Rights."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which constitutional body supervises elections to Parliament and State Legislatures in India?",
+      "options": [
+        "Union Public Service Commission",
+        "Comptroller and Auditor General",
+        "Election Commission of India",
+        "Finance Commission"
+      ],
+      "correct_option": 2,
+      "explanation": "The Election Commission of India exercises this responsibility under Article 324. State Election Commissions separately handle local-body elections."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which element is most abundant by mass in the Earth's crust?",
+      "options": ["Iron", "Aluminium", "Oxygen", "Silicon"],
+      "correct_option": 2,
+      "explanation": "Oxygen is the most abundant element by mass in the Earth's crust, largely as a constituent of minerals and rocks. Silicon is second."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which is the largest planet in our Solar System?",
+      "options": ["Jupiter", "Earth", "Neptune", "Saturn"],
+      "correct_option": 0,
+      "explanation": "Jupiter is the largest Solar System planet. Saturn is the second largest."
+    },
+    {
+      "section": "General Awareness",
+      "text": "At which place did Gautama Buddha deliver his first sermon after enlightenment?",
+      "options": ["Lumbini", "Bodh Gaya", "Kushinagar", "Sarnath"],
+      "correct_option": 3,
+      "explanation": "Buddha delivered his first sermon at Sarnath near Varanasi. Bodh Gaya is associated with his enlightenment, and Lumbini with his birth."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Odissi is a classical dance form traditionally associated with which state?",
+      "options": ["Assam", "Tamil Nadu", "Odisha", "Kerala"],
+      "correct_option": 2,
+      "explanation": "Odissi developed in Odisha. Sattriya is associated with Assam, Bharatanatyam with Tamil Nadu and Kathakali with Kerala."
+    },
+    {
+      "section": "General Awareness",
+      "text": "Which substance in red blood cells is primarily responsible for carrying oxygen?",
+      "options": ["Melanin", "Chlorophyll", "Haemoglobin", "Insulin"],
+      "correct_option": 2,
+      "explanation": "Haemoglobin is an iron-containing protein that binds oxygen in red blood cells and helps transport it through the body."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "If 60% of a number is 270, what is the number?",
+      "options": ["450", "540", "420", "480"],
+      "correct_option": 0,
+      "explanation": "Let the number be x. Since 0.60x=270, x=270/0.60=450."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the compound interest on ₹10,000 at 10% per annum for two years, compounded annually?",
+      "options": ["₹1,100", "₹2,000", "₹2,100", "₹2,200"],
+      "correct_option": 2,
+      "explanation": "The amount after two years is 10,000×1.1²=₹12,100. Subtracting the principal gives compound interest of ₹2,100."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "A car travels at 60 km/h for two hours and at 40 km/h for three hours. What is its average speed for the whole journey?",
+      "options": ["48 km/h", "50 km/h", "45 km/h", "52 km/h"],
+      "correct_option": 0,
+      "explanation": "The distances are 60×2=120 km and 40×3=120 km. Total distance 240 km divided by total time 5 hours gives 48 km/h."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Fifteen workers complete a job in 18 days. At the same individual rate, how many days will nine workers take?",
+      "options": ["27 days", "36 days", "30 days", "24 days"],
+      "correct_option": 2,
+      "explanation": "The job requires 15×18=270 worker-days. Nine workers therefore require 270/9=30 days."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "Two fair six-sided dice are rolled. What is the probability that their sum is 9?",
+      "options": ["1/12", "1/6", "2/9", "1/9"],
+      "correct_option": 3,
+      "explanation": "The favourable ordered outcomes are (3,6), (4,5), (5,4) and (6,3). There are 4 out of 36 equally likely outcomes, giving probability 1/9."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "What is the area of an equilateral triangle with side length 12 cm?",
+      "options": ["48√3 cm²", "36√3 cm²", "72 cm²", "24√3 cm²"],
+      "correct_option": 1,
+      "explanation": "The area of an equilateral triangle is (√3/4)a². With a=12, the area is (√3/4)×144=36√3 cm²."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "If θ is acute and tan θ=3/4, what is sin θ?",
+      "options": ["3/4", "3/5", "4/5", "4/3"],
+      "correct_option": 1,
+      "explanation": "Take a right triangle with opposite side 3 and adjacent side 4. Its hypotenuse is 5, so sin θ=opposite/hypotenuse=3/5."
+    },
+    {
+      "section": "Quantitative Aptitude",
+      "text": "If α and β are the roots of 2x²−7x+3=0, find 1/α+1/β.",
+      "options": ["3/7", "7/3", "7/2", "3/2"],
+      "correct_option": 1,
+      "explanation": "The sum of the roots is 7/2 and their product is 3/2. Thus 1/α+1/β=(α+β)/(αβ)=(7/2)/(3/2)=7/3."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct word: There were ___ people at the meeting than expected.",
+      "options": ["little", "less", "much", "fewer"],
+      "correct_option": 3,
+      "explanation": "People are countable, so the comparative determiner is 'fewer'. 'Less' is normally used for uncountable quantities."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correct form: By the time the train arrived, we ___ at the station for an hour.",
+      "options": ["had been waiting", "will wait", "are waiting", "have wait"],
+      "correct_option": 0,
+      "explanation": "The waiting continued for a period before another past event. The past perfect continuous form 'had been waiting' expresses this relationship."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the synonym of BENEVOLENT.",
+      "options": ["Kind-hearted", "Selfish", "Hostile", "Cruel"],
+      "correct_option": 0,
+      "explanation": "Benevolent means kind and well-meaning. Kind-hearted is the matching synonym."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Select the antonym of TRANSPARENT when describing a material's ability to transmit light.",
+      "options": ["See-through", "Opaque", "Clear", "Translucent"],
+      "correct_option": 1,
+      "explanation": "A transparent material lets light pass through clearly, while an opaque material does not transmit light. Translucent materials transmit some light but do not allow a clear view."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the correctly spelt word.",
+      "options": [
+        "Conscentious",
+        "Conscientious",
+        "Consciencious",
+        "Conscientous"
+      ],
+      "correct_option": 1,
+      "explanation": "Conscientious is the correct spelling. It describes someone who works carefully and takes duties seriously."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "What does 'burn the midnight oil' mean?",
+      "options": [
+        "Become angry quickly",
+        "Travel before sunrise",
+        "Waste resources",
+        "Work or study late into the night"
+      ],
+      "correct_option": 3,
+      "explanation": "The idiom means working or studying until late at night, rather than literally burning fuel."
+    },
+    {
+      "section": "English Comprehension",
+      "text": "Choose the one-word term for a person who can speak several languages.",
+      "options": ["Polytheist", "Philatelist", "Polyglot", "Polymath"],
+      "correct_option": 2,
+      "explanation": "A polyglot speaks several languages. A philatelist collects stamps, a polytheist believes in multiple gods, and a polymath has knowledge across many fields."
+    }
+  ]
+}
