@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import Select from "@/components/ui/Select";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -10,10 +12,8 @@ import BackLink from "@/components/common/BackLink";
 import {
   AiOutlineClockCircle,
   AiOutlineInbox,
-  AiOutlineLeft,
   AiOutlinePhone,
   AiOutlineReload,
-  AiOutlineRight,
   AiOutlineSearch,
   AiOutlineUser,
 } from "react-icons/ai";
@@ -35,6 +35,7 @@ export default function AdminEnquiriesPage() {
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [page, setPage] = useState(1);
   const [moreRecords, setMoreRecords] = useState(false);
+  const [pagination, setPagination] = useState<{ perPage: number; totalRecords: number | null }>({ perPage: 10, totalRecords: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -90,6 +91,7 @@ export default function AdminEnquiriesPage() {
         setEnquiries(result.enquiries);
         setPage(result.page);
         setMoreRecords(result.moreRecords);
+        setPagination({ perPage: result.perPage, totalRecords: result.totalRecords });
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setError(loadError instanceof Error ? loadError.message : "Unable to load enquiries.");
@@ -287,7 +289,7 @@ export default function AdminEnquiriesPage() {
               </div>
             </div>
             <span className="text-sm text-gray-500">
-              {loading ? "Loading…" : `${enquiries.length} on this page`}
+              {loading ? "Loading…" : pagination.totalRecords === null ? `${enquiries.length} on this page` : `${pagination.totalRecords} enquiries found`}
             </span>
           </div>
           </div>
@@ -466,29 +468,7 @@ export default function AdminEnquiriesPage() {
             </div>
           )}
 
-          {!error && !loading && (page > 1 || moreRecords) && (
-            <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-4">
-              <button
-                type="button"
-                onClick={() => changePage(Math.max(1, page - 1))}
-                disabled={page <= 1}
-                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <AiOutlineLeft />
-                Previous
-              </button>
-              <span className="text-sm text-gray-500">Page {page}</span>
-              <button
-                type="button"
-                onClick={() => changePage(page + 1)}
-                disabled={!moreRecords}
-                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-                <AiOutlineRight />
-              </button>
-            </div>
-          )}
+          {!error && <ListPagination page={page} {...pagination} moreRecords={moreRecords} count={enquiries.length} busy={loading} onPage={changePage} noun="enquiries" label="Enquiry pages" />}
         </section>
       </div>
     </main>

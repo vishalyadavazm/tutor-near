@@ -251,6 +251,7 @@ test("login requests suppress stale Authorization while normal API requests keep
             },
           }),
         };
+      if (name === "@/utils/auth") return { getIsAuthenticatedSnapshot: () => true };
       return {};
     },
   });

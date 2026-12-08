@@ -4,6 +4,7 @@ import type {
   SavedAnswer,
   TestAttempt,
   AttemptSummary,
+  AttemptStatus,
 } from "@/lib/test-attempt";
 import type { TestPage } from "@/lib/test-series";
 
@@ -123,5 +124,41 @@ export async function getMyAttemptPage(
     response.data.data.some((item) => item.user?.id !== userId)
   )
     throw new Error("Unable to load your own test attempts.");
+  return response.data;
+}
+
+export async function getLeaderboardPage(
+  testId: number,
+  page = 1,
+  status?: AttemptStatus,
+  signal?: AbortSignal,
+): Promise<TestPage<AttemptSummary>> {
+  validId(testId);
+  validId(page);
+  if (status && !["submitted", "time_up", "in_progress"].includes(status))
+    throw new Error("Invalid attempt status.");
+  const response = await api.get<TestPage<AttemptSummary>>(API.TEST_ATTEMPTS, {
+    params: {
+      page,
+      per_page: 10,
+      sort: "-score,id",
+      filter: [
+        `test_series:eq:${testId}`,
+        ...(status ? [`status:eq:${status}`] : []),
+      ].join(","),
+    },
+    signal,
+  });
+  if (
+    !Array.isArray(response.data.data) ||
+    !response.data.info ||
+    response.data.data.some(
+      (item) =>
+        item.test_series?.id !== testId ||
+        !item.user?.id ||
+        !["submitted", "time_up", "in_progress"].includes(item.status),
+    )
+  )
+    throw new Error("Unable to load this test's leaderboard.");
   return response.data;
 }

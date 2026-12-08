@@ -5,6 +5,7 @@ import type { TestAttempt } from "@/lib/test-attempt";
 import { questionContent } from "@/lib/exam-session";
 import { QuestionImage } from "./QuestionEditor";
 import { card, secondary } from "./TestUI";
+import LeaderboardButton from "./Leaderboard";
 
 export default function AttemptResult({
   attempt,
@@ -33,9 +34,12 @@ export default function AttemptResult({
                 : "Your test has been submitted."}
             </p>
           </div>
-          <Link className={secondary} href="/student/test-series/attempts">
-            My attempts
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <LeaderboardButton series={attempt.test_series} />
+            <Link className={secondary} href="/student/test-series/attempts">
+              My attempts
+            </Link>
+          </div>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
           {[

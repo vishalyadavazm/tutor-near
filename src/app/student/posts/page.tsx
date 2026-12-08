@@ -17,10 +17,12 @@ export default function StudentPostsPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [moreRecords, setMoreRecords] = useState(false);
+  const [totalRecords, setTotalRecords] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"recent" | "oldest">("recent");
   const [selectedPost, setSelectedPost] = useState<StudentPost | null>(null);
+  const hasMorePosts = totalRecords === null ? moreRecords : posts.length < totalRecords;
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +38,7 @@ export default function StudentPostsPage() {
           setPosts(result.posts);
           setCurrentPage(result.page);
           setMoreRecords(result.moreRecords);
+          setTotalRecords(result.totalRecords);
         }
       } catch {
         if (!cancelled) setError("Couldn't load job posts. Please try again.");
@@ -58,6 +61,7 @@ export default function StudentPostsPage() {
       setPosts((currentPosts) => [...currentPosts, ...result.posts]);
       setCurrentPage(result.page);
       setMoreRecords(result.moreRecords);
+      setTotalRecords(result.totalRecords);
     } catch {
       setLoadMoreError("Couldn't load more job posts. Please try again.");
     } finally {
@@ -106,7 +110,7 @@ export default function StudentPostsPage() {
             </div>
             {!loading && !error && (
               <span className="mt-1 rounded-full bg-[#F2F5F9] px-3 py-1 text-[11px] font-medium text-gray-600">
-                {posts.length} loaded post{posts.length === 1 ? "" : "s"}
+                {totalRecords ?? posts.length} {totalRecords === null ? "loaded " : ""}post{(totalRecords ?? posts.length) === 1 ? "" : "s"}
               </span>
             )}
           </div>
@@ -162,10 +166,10 @@ export default function StudentPostsPage() {
             ))}
           </div>
         )}
-        {!loading && !error && moreRecords && (
+        {!loading && !error && hasMorePosts && (
           <div className="mt-5 flex flex-col items-center gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:justify-between">
             <p className="text-[11px] text-gray-500">
-              Showing {posts.length} request{posts.length === 1 ? "" : "s"}
+              Showing {posts.length ? `1–${posts.length}` : "0"}{totalRecords === null ? "" : ` of ${totalRecords}`} requests
             </p>
             {loadMoreError && (
               <p role="alert" className="text-sm text-red-600">
@@ -186,9 +190,9 @@ export default function StudentPostsPage() {
             </button>
           </div>
         )}
-        {!loading && !error && !moreRecords && posts.length > 0 && (
+        {!loading && !error && !hasMorePosts && posts.length > 0 && (
           <p className="mt-5 border-t border-gray-200 pt-4 text-[11px] text-gray-500">
-            Showing {posts.length} request{posts.length === 1 ? "" : "s"}
+            Showing {posts.length ? `1–${posts.length}` : "0"}{totalRecords === null ? "" : ` of ${totalRecords}`} requests
           </p>
         )}
       </div>

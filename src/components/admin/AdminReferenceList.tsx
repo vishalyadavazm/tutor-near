@@ -552,7 +552,7 @@ export default function AdminReferenceList({ type }: Props) {
                 <span className="whitespace-nowrap text-gray-600">Page {page}{totalPages !== null && ` of ${totalPages}`}</span>
                 <button
                   type="button"
-                  disabled={paginationDisabled || !moreRecords}
+                  disabled={paginationDisabled || (totalPages === null ? !moreRecords : page >= totalPages)}
                   onClick={() => { setSubmitError(""); setPage((current) => current + 1); }}
                   className="rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >Next</button>

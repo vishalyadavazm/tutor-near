@@ -35,6 +35,14 @@ export interface ReferenceLookupPage {
   totalRecords: number | null;
 }
 
+export interface MentorDirectoryPage {
+  profiles: MentorDirectoryEntry[];
+  page: number;
+  perPage: number;
+  moreRecords: boolean;
+  totalRecords: number | null;
+}
+
 interface ListResponse<T> {
   data: T[];
 }
@@ -163,6 +171,7 @@ interface MentorCommentListResponse {
     page: number;
     per_page: number;
     more_records: boolean;
+    total_records?: number;
   };
 }
 
@@ -343,12 +352,14 @@ class MentorService {
     return courses;
   }
 
-  async getDirectoryPage(params: MentorDirectoryParams, signal?: AbortSignal) {
+  async getDirectoryPage(params: MentorDirectoryParams, signal?: AbortSignal): Promise<MentorDirectoryPage> {
     const res = await api.get<PaginatedListResponse<MentorDirectoryEntry>>(API.MENTOR_ALL_PROFILES, {
       params,
       signal,
     });
-    return { profiles: res.data.data, moreRecords: res.data.info.more_records };
+    return { profiles: res.data.data, moreRecords: res.data.info.more_records,
+      page: res.data.info.page, perPage: res.data.info.per_page,
+      totalRecords: res.data.info.total_records ?? null };
   }
 
   async setVerification(mentorId: number, isVerified: boolean): Promise<void> {
@@ -423,6 +434,8 @@ class MentorService {
     comments: MentorComment[];
     page: number;
     moreRecords: boolean;
+    perPage: number;
+    totalRecords: number | null;
   }> {
     const res = await api.get<MentorCommentListResponse>(API.MENTOR_COMMENTS, {
       params: {
@@ -436,6 +449,8 @@ class MentorService {
       comments: res.data.data,
       page: res.data.info.page,
       moreRecords: res.data.info.more_records,
+      perPage: res.data.info.per_page,
+      totalRecords: res.data.info.total_records ?? null,
     };
   }
 

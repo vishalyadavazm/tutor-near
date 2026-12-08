@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import { notifySuccess } from "@/lib/notifications";
 
 import { useEffect, useRef, useState } from "react";
@@ -190,7 +192,7 @@ function CreateStaffForm({ onCreated, onCancel }: { onCreated: () => void; onCan
 }
 
 export default function AdminStaffManager() {
-  const [result, setResult] = useState<StaffPage>({ staff: [], moreRecords: false });
+  const [result, setResult] = useState<StaffPage>({ staff: [], moreRecords: false, page: 1, perPage: 10, totalRecords: null });
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -289,9 +291,9 @@ export default function AdminStaffManager() {
                   ? "Loading staff..."
                   : error
                   ? "Staff unavailable"
-                  : `${result.staff.length} staff member${
-                      result.staff.length === 1 ? "" : "s"
-                    } on this page`}
+                  : `${result.totalRecords ?? result.staff.length} staff member${
+                      (result.totalRecords ?? result.staff.length) === 1 ? "" : "s"
+                    }${result.totalRecords === null ? " on this page" : " total"}`}
               </p>
             </div>
           </div>
@@ -359,30 +361,7 @@ export default function AdminStaffManager() {
               ))}
             </ul>
           )}
-          {(page > 1 || result.moreRecords) && (
-            <nav
-              aria-label="Staff pages"
-              className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 text-sm"
-            >
-              <button
-                type="button"
-                disabled={loading || page === 1}
-                onClick={() => setPage((current) => current - 1)}
-                className="rounded-lg border border-gray-200 px-3 py-2 disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <span>Page {page}</span>
-              <button
-                type="button"
-                disabled={loading || !result.moreRecords}
-                onClick={() => setPage((current) => current + 1)}
-                className="rounded-lg border border-gray-200 px-3 py-2 disabled:opacity-50"
-              >
-                Next
-              </button>
-            </nav>
-          )}
+          {!error && <ListPagination page={page} perPage={result.perPage} moreRecords={result.moreRecords} totalRecords={result.totalRecords} count={result.staff.length} busy={loading} onPage={setPage} noun="staff members" label="Staff pages" className="border-t border-gray-100 px-5 py-4" />}
         </section>
       </div>
     </main>

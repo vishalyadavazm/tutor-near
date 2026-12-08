@@ -8,6 +8,7 @@ interface StudentPostListResponse {
     page: number;
     per_page: number;
     more_records: boolean;
+    total_records?: number;
   };
 }
 
@@ -119,6 +120,7 @@ class StudentService {
     page: number;
     perPage: number;
     moreRecords: boolean;
+    totalRecords: number | null;
   }> {
     const res = await api.get<StudentPostListResponse>(API.POST_POSTS, {
       params: { page, per_page: perPage, sort },
@@ -128,6 +130,7 @@ class StudentService {
       page: res.data.info.page,
       perPage: res.data.info.per_page,
       moreRecords: res.data.info.more_records,
+      totalRecords: res.data.info.total_records ?? null,
     };
   }
 

@@ -18,6 +18,7 @@ import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import QuestionEditor, { QuestionImage } from "./QuestionEditor";
 import SeriesForm from "./SeriesForm";
 import { StudentTestOverview } from "./StudentTests";
+import LeaderboardButton from "./Leaderboard";
 import {
   card,
   ConfirmDelete,
@@ -164,7 +165,7 @@ function QuestionPreview({
         </div>
       )}
       {!list.error && (
-        <Pagination info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
       )}
     </TestModal>
   );
@@ -250,7 +251,7 @@ function Questions({
         )
       )}
       {!list.error && (
-        <Pagination info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
       )}
       {editor && (
         <QuestionEditor
@@ -383,6 +384,7 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <LeaderboardButton series={series} />
                   <button
                     type="button"
                     onClick={() => setPreview(true)}
@@ -473,7 +475,12 @@ export default function SeriesDetail({
   basePath?: string;
 }) {
   const access = usePermissions();
-  if (["student", "parent"].includes(access.account?.profile_type?.toLowerCase() ?? "")) return <StudentTestOverview id={id} />;
+  if (
+    ["student", "parent"].includes(
+      access.account?.profile_type?.toLowerCase() ?? "",
+    )
+  )
+    return <StudentTestOverview id={id} />;
   return (
     <ModuleGate module="test_series" action="read">
       <Details key={id} id={id} basePath={basePath} />

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import BackLink from "@/components/common/BackLink";
+import ListPagination from "@/components/common/ListPagination";
 import Input from "@/components/ui/Input";
 import EnquiryStatusBadge from "@/components/admin/EnquiryStatusBadge";
 import enquiryService, { type EnquiryStatus } from "@/services/enquiry.service";
@@ -15,6 +16,7 @@ export default function EnquiryStatusManager() {
   const [records, setRecords] = useState<EnquiryStatus[]>([]);
   const [page, setPage] = useState(1);
   const [moreRecords, setMoreRecords] = useState(false);
+  const [pagination, setPagination] = useState<{ perPage: number; totalRecords: number | null }>({ perPage: 10, totalRecords: null });
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -32,7 +34,7 @@ export default function EnquiryStatusManager() {
       setLoadError("");
       try {
         const result = await enquiryService.getStatuses(page, 10, false, controller.signal);
-        if (!controller.signal.aborted) { setRecords(result.records); setMoreRecords(result.moreRecords); }
+        if (!controller.signal.aborted) { setRecords(result.records); setMoreRecords(result.moreRecords); setPagination({ perPage: result.perPage, totalRecords: result.totalRecords }); }
       } catch (error) {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Unable to load statuses.");
       } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -98,7 +100,7 @@ export default function EnquiryStatusManager() {
             </li>)}
           </ul>
         )}
-        {!loadError && <nav aria-label="Status pages" className="flex items-center justify-between border-t border-gray-100 p-5 text-sm"><button type="button" disabled={loading || busy || page <= 1} onClick={() => setPage(page - 1)} className="disabled:opacity-40">Previous</button><span>Page {page}</span><button type="button" disabled={loading || busy || !moreRecords} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Next</button></nav>}
+        {!loadError && <ListPagination page={page} {...pagination} moreRecords={moreRecords} count={records.length} busy={loading || busy} onPage={setPage} noun="statuses" label="Status pages" className="border-t border-gray-100 p-5" />}
       </section>
       {isAdmin && <p className="mt-4 text-xs text-gray-500">Deactivating a status preserves existing enquiries. Reactivate it to make it available for selection again.</p>}
     </main>

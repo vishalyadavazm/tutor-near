@@ -135,6 +135,8 @@ The [Test Attempts API](https://uat-backend.thepolyvalent.in/apidoc#test-attempt
 
 The attempt screen uses a compact computer-based exam layout: question and options, a countdown, section navigation, a five-state question palette, Clear Response, Mark for Review & Next, and Save & Next. Choosing an option still saves immediately; Save & Next confirms the response, clears its review flag, and advances. Review flags, visited questions, and the current position persist on the same device per account and attempt; they are not sent as answers or synced between devices. Section tabs come from `[Section name]` headings in question text, with a single Questions tab for papers without headings. Instructions, a question-only paper preview, text sizing, optional fullscreen, and a section-wise submission summary are available. The layout adapts to mobile with a question-palette popup. The timer and scoring continue to follow the backend; no section timers are inferred.
 
+Each test card, test detail and finished result has a **Leaderboard** action when `test_attempt.read` is enabled. The popup requests `/test-series/attempts` for that test only, sorted by descending score, with backend pagination of 10 entries and status filters. It preserves backend ranks, including ties, and displays negative scores. In-progress attempts have no rank. Candidate emails are omitted from the table. Students can follow a result/resume link only for their own attempt when `can_open` is explicitly true; other candidates' answers are never requested by the leaderboard.
+
 ### SSC PRE practice papers
 
 `data/test-series/` contains four original English-language SSC CGL Tier-I practice papers, with 120 distinct questions in total. Each paper has 30 questions across four subjects, 60 marks, an 18-minute overall timer, and a 0.5-mark deduction per wrong answer. These are short practice papers, rather than official previous-year papers or reproductions of the full examination. The original paper is `ssc-pre-cgl-tier-1.json`; papers 2–4 are `ssc-pre-cgl-tier-1-set-2.json`, `ssc-pre-cgl-tier-1-set-3.json`, and `ssc-pre-cgl-tier-1-set-4.json`. Every question has an answer and explanation; factual reference sources are recorded in each file.
@@ -160,7 +162,9 @@ Authentication state is stored in `localStorage`:
 
 The `RequireAuth` component protects role-specific routes. Users without a session are redirected to the appropriate sign-in page, and users with an incorrect role receive a permission message.
 
-On HTTP 401 responses, the Axios interceptor clears the local session and redirects to `/login` or `/admin` depending on the current area.
+For a protected request returning HTTP 401, the Axios interceptor tries the cookie-based `/auth/refreshtoken` once and retries the original request. Concurrent failures share a refresh, and late responses from the old access cookie reuse that refresh. The separate refresh client prevents recursive retries. A 401 from refresh or a second 401 on the original request clears the local session and redirects to `/login` or `/admin`; temporary network/server failures remain retryable without clearing identity. Login/OTP requests do not trigger refresh, and failed responses from an older login cannot clear a newer account.
+
+Confirmed logout calls `/auth/logout` with credentials, after any active refresh has settled, then clears the local session and redirects. Repeated clicks share the same logout request. A temporary failure stays in the confirmation dialog with a retryable error; the app does not claim a successful server logout. An already expired session can still be cleared locally.
 
 Successful password and OTP logins replace the previous account details, role and bearer token together. Cookie-based responses without a token remove any old bearer token. Test Series access requires the role stored for navigation to match the identity returned by `/permission/me`; a mismatch displays a sign-in recovery message instead of module actions.
 
@@ -191,6 +195,8 @@ src/
 - Media returned by the backend is used for profile and job-post images.
 
 The mentor directory sends paginated API filters using the API's filter syntax. The client debounces text changes and cancels superseded requests.
+
+List screens use `info.total_records` from the filtered API response for total counts, `Page X of Y`, and `Showing X–Y of Z` summaries. This covers tutors, teacher verification, staff, reference lists, enquiries, statuses, history, comments, test series, questions, attempts and leaderboards. Each screen retains its existing page size; accumulated post lists show the loaded range against the backend total. A missing total falls back to `more_records` without inventing a count, and zero remains a valid total.
 
 ## Development Notes
 

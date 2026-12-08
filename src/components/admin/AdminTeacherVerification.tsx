@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { AiOutlineDownload, AiOutlineReload, AiOutlineSafetyCertificate, AiOutlineSearch } from "react-icons/ai";
@@ -12,7 +14,7 @@ import {
   type MentorVerificationSearchField,
   type MentorVerificationStatus,
 } from "@/lib/mentor-verification";
-import mentorService, { type MentorDirectoryEntry } from "@/services/mentor.service";
+import mentorService, { type MentorDirectoryEntry, type MentorDirectoryPage } from "@/services/mentor.service";
 import { formatExperience, getInitials } from "@/utils/teacherDisplay";
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -36,8 +38,8 @@ export default function AdminTeacherVerification() {
   const [searchField, setSearchField] = useState<MentorVerificationSearchField>("first_name");
   const [searchInput, setSearchInput] = useState("");
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ profiles: MentorDirectoryEntry[]; moreRecords: boolean }>({
-    profiles: [], moreRecords: false,
+  const [result, setResult] = useState<MentorDirectoryPage>({
+    profiles: [], moreRecords: false, page: 1, perPage: 10, totalRecords: null,
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -282,13 +284,7 @@ export default function AdminTeacherVerification() {
             )}
           </div>
 
-          {!loadError && (query.page > 1 || result.moreRecords || result.profiles.length > 0) && (
-            <nav aria-label="Teacher pages" className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
-              <button type="button" onClick={() => setQuery((current) => ({ ...current, page: current.page - 1 }))} disabled={disabled || query.page <= 1} className={secondaryButton}>Previous</button>
-              <p role="status" className="text-center text-sm text-gray-500">Page {query.page}{!loading && ` · ${result.profiles.length} teachers`}</p>
-              <button type="button" onClick={() => setQuery((current) => ({ ...current, page: current.page + 1 }))} disabled={disabled || !result.moreRecords} className={secondaryButton}>Next</button>
-            </nav>
-          )}
+          {!loadError && <ListPagination page={query.page} perPage={result.perPage} moreRecords={result.moreRecords} totalRecords={result.totalRecords} count={result.profiles.length} busy={disabled} onPage={(page) => setQuery((current) => ({ ...current, page }))} noun="teachers" label="Teacher pages" />}
         </section>
       </div>
     </main>

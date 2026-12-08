@@ -16,6 +16,7 @@ import {
 import { getTestRecord, testFilter } from "@/services/test-series.service";
 import type { TestSeries } from "@/lib/test-series";
 import AttemptButton from "./AttemptButton";
+import LeaderboardButton from "./Leaderboard";
 
 export function isStudentAccount(profileType?: string): boolean {
   return ["student", "parent"].includes(
@@ -149,8 +150,9 @@ function Catalog({ preview = false }: { preview?: boolean }) {
                     ? "No time limit"
                     : `${series.duration_minutes} minutes`}
                 </p>
-                <div className="mt-auto border-t border-gray-100 pt-4">
+                <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-gray-100 pt-4">
                   <AttemptButton series={series} />
+                  <LeaderboardButton series={series} />
                 </div>
               </article>
             ))}
@@ -158,7 +160,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
         )
       )}
       {!preview && !list.error && (
-        <Pagination info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
       )}
     </section>
   );
@@ -266,6 +268,9 @@ function Overview({ id }: { id: number }) {
                 : `${series.duration_minutes} minutes`}
             </p>
             <AttemptButton series={series} />
+            <div className="mt-3">
+              <LeaderboardButton series={series} />
+            </div>
           </section>
         ) : (
           <p role="status" className="py-8">

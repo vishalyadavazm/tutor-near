@@ -12,6 +12,7 @@ import {
   type TestRecords,
 } from "@/services/test-series.service";
 import type { TestPage } from "@/lib/test-series";
+import ListPagination from "@/components/common/ListPagination";
 
 export const primary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
@@ -207,39 +208,23 @@ export function Pagination({
   info,
   busy,
   onPage,
+  count,
 }: {
   info: TestPage<unknown>["info"];
   busy: boolean;
   onPage: (page: number) => void;
+  count?: number;
 }) {
   return (
-    <nav
-      aria-label="List pages"
-      className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm"
-    >
-      <button
-        type="button"
-        disabled={busy || info.page <= 1}
-        onClick={() => onPage(info.page - 1)}
-        className={`${secondary} py-2`}
-      >
-        Previous
-      </button>
-      <span className="text-xs text-gray-500">
-        Page {info.page}
-        {info.total_records !== undefined
-          ? ` · ${info.total_records} total`
-          : ""}
-      </span>
-      <button
-        type="button"
-        disabled={busy || !info.more_records}
-        onClick={() => onPage(info.page + 1)}
-        className={`${secondary} py-2`}
-      >
-        Next
-      </button>
-    </nav>
+    <ListPagination
+      page={info.page}
+      perPage={info.per_page}
+      moreRecords={info.more_records}
+      totalRecords={info.total_records ?? null}
+      count={count}
+      busy={busy}
+      onPage={onPage}
+    />
   );
 }
 

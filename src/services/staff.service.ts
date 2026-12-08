@@ -22,6 +22,9 @@ export interface StaffRecord {
 export interface StaffPage {
   staff: StaffRecord[];
   moreRecords: boolean;
+  page: number;
+  perPage: number;
+  totalRecords: number | null;
 }
 
 export type StaffFieldErrors = Partial<Record<keyof StaffRegistrationRequest, string>>;
@@ -94,7 +97,7 @@ class StaffService {
           ? (body as {
               data?: unknown;
               results?: unknown;
-              info?: { more_records?: boolean };
+              info?: { page?: number; per_page?: number; more_records?: boolean; total_records?: number };
               next?: unknown;
             })
           : null;
@@ -123,7 +126,9 @@ class StaffService {
           is_active: typeof record.is_active === "boolean" ? record.is_active : undefined,
         };
       });
-      return { staff, moreRecords: envelope?.info?.more_records === true || !!envelope?.next };
+      return { staff, moreRecords: envelope?.info?.more_records === true || !!envelope?.next,
+        page: envelope?.info?.page ?? page, perPage: envelope?.info?.per_page ?? perPage,
+        totalRecords: envelope?.info?.total_records ?? null };
     } catch (error) {
       if (axios.isCancel(error)) throw error;
       throw requestError(error, "Unable to load staff. Please try again.");

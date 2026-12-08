@@ -1,4 +1,4 @@
-import api from "@/lib/axios";
+import api, { logoutSession } from "@/lib/axios";
 import { queueNotification } from "@/lib/notifications";
 import axios from "axios";
 import { API } from "@/constants/api";
@@ -52,8 +52,16 @@ export function extractRole(data: LoginResponse): string | null {
 }
 
 class AuthService {
+  private logoutRequest: Promise<void> | null = null;
   private extractToken(data: LoginResponse): string | undefined {
-    return data.token || data.access || data.auth_token || data.data?.token || data.data?.access || data.data?.auth_token;
+    return (
+      data.token ||
+      data.access ||
+      data.auth_token ||
+      data.data?.token ||
+      data.data?.access ||
+      data.data?.auth_token
+    );
   }
 
   private saveLogin(data: LoginResponse, email: string): void {
@@ -68,13 +76,20 @@ class AuthService {
     return this.passwordLogin(API.LOGIN, data);
   }
 
-  async adminLogin(data: Pick<LoginRequest, "email" | "password">): Promise<LoginResponse> {
+  async adminLogin(
+    data: Pick<LoginRequest, "email" | "password">,
+  ): Promise<LoginResponse> {
     return this.passwordLogin(API.ADMIN_LOGIN, data);
   }
 
-  private async passwordLogin(endpoint: string, data: LoginRequest): Promise<LoginResponse> {
+  private async passwordLogin(
+    endpoint: string,
+    data: LoginRequest,
+  ): Promise<LoginResponse> {
     try {
-      const res = await api.post<LoginResponse>(endpoint, data, { headers: { Authorization: false } });
+      const res = await api.post<LoginResponse>(endpoint, data, {
+        headers: { Authorization: false },
+      });
       this.saveLogin(res.data, data.email);
       return res.data;
     } catch (error) {
@@ -190,13 +205,26 @@ class AuthService {
     }
   }
 
-  confirmLogout() {
+  confirmLogout(): Promise<void> {
+    if (this.logoutRequest) return this.logoutRequest;
     const role = getRole();
-    const isAdministration = role === "admin" || role === "staff" ||
+    const isAdministration =
+      role === "admin" ||
+      role === "staff" ||
       /^\/admin(?:\/|$)/.test(window.location.pathname);
-    clearAuth();
-    queueNotification("success", "You’ve been logged out successfully.", "auth-logout");
-    window.location.replace(isAdministration ? "/admin" : "/login");
+    this.logoutRequest = (async () => {
+      await logoutSession();
+      clearAuth();
+      queueNotification(
+        "success",
+        "You’ve been logged out successfully.",
+        "auth-logout",
+      );
+      window.location.replace(isAdministration ? "/admin" : "/login");
+    })().finally(() => {
+      this.logoutRequest = null;
+    });
+    return this.logoutRequest;
   }
   sendEmailOTP(email: string) {
     return api.post(API.EMAIL_SEND_OTP, {
@@ -205,10 +233,14 @@ class AuthService {
   }
 
   async verifyEmailOTP(email: string, otp: string) {
-    const res = await api.post<LoginResponse>(API.VERIFY_EMAIL_OTP, {
-      email,
-      otp,
-    }, { headers: { Authorization: false } });
+    const res = await api.post<LoginResponse>(
+      API.VERIFY_EMAIL_OTP,
+      {
+        email,
+        otp,
+      },
+      { headers: { Authorization: false } },
+    );
     this.saveLogin(res.data, email);
     return res;
   }

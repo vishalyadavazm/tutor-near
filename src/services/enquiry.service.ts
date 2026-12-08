@@ -41,6 +41,7 @@ export interface EnquiryPage {
   page: number;
   perPage: number;
   moreRecords: boolean;
+  totalRecords: number | null;
 }
 
 export interface EnquiryHistoryRecord {
@@ -64,12 +65,13 @@ function id(value: EnquiryId): number {
 }
 
 function list<T>(body: unknown, page: number, perPage: number) {
-  const envelope = body as { data?: unknown; info?: { page?: number; per_page?: number; more_records?: boolean } } | null;
+  const envelope = body as { data?: unknown; info?: { page?: number; per_page?: number; more_records?: boolean; total_records?: number } } | null;
   const records = Array.isArray(body) ? body : envelope?.data;
   if (!Array.isArray(records)) throw new Error("The API returned an unexpected list response.");
   return {
     records: records as T[], page: envelope?.info?.page ?? page,
     perPage: envelope?.info?.per_page ?? perPage, moreRecords: envelope?.info?.more_records === true,
+    totalRecords: envelope?.info?.total_records ?? null,
   };
 }
 
@@ -106,7 +108,7 @@ class EnquiryService {
           ? {
               enquiries: (responseData as { data?: unknown }).data,
               info: (responseData as {
-                info?: { page?: number; per_page?: number; more_records?: boolean };
+                info?: { page?: number; per_page?: number; more_records?: boolean; total_records?: number };
               }).info ?? null,
             }
           : null;
@@ -138,6 +140,7 @@ class EnquiryService {
         page: result.info?.page ?? page,
         perPage: result.info?.per_page ?? perPage,
         moreRecords: result.info?.more_records ?? false,
+        totalRecords: result.info?.total_records ?? null,
       };
     } catch (error) {
       if (axios.isCancel(error)) throw error;

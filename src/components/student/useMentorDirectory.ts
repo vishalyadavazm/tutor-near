@@ -1,13 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import mentorService, { type MentorDirectoryEntry } from "@/services/mentor.service";
-import { buildMentorDirectoryParams, type MentorDirectoryFilters } from "@/lib/mentor-directory";
+import { useEffect, useRef, useState } from "react";
+import mentorService, {
+  type MentorDirectoryEntry,
+} from "@/services/mentor.service";
+import {
+  buildMentorDirectoryParams,
+  type MentorDirectoryFilters,
+} from "@/lib/mentor-directory";
 
 interface DirectoryResponse {
   key: string;
   profiles: MentorDirectoryEntry[];
   moreRecords: boolean;
+  totalRecords: number | null;
+  perPage: number;
   error: string | null;
 }
 
@@ -16,6 +23,9 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
   const [navigation, setNavigation] = useState({ filterKey, page: 1 });
   const [revision, setRevision] = useState(0);
   const [response, setResponse] = useState<DirectoryResponse | null>(null);
+  const [likingIds, setLikingIds] = useState<number[]>([]);
+  const [likeError, setLikeError] = useState<string | null>(null);
+  const pendingLikes = useRef(new Set<number>());
   if (navigation.filterKey !== filterKey) {
     setNavigation({ filterKey, page: 1 });
   }
@@ -29,9 +39,19 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
     const timer = window.setTimeout(async () => {
       try {
         const params = buildMentorDirectoryParams(JSON.parse(filterKey), page);
-        const result = await mentorService.getDirectoryPage(params, controller.signal);
+        const result = await mentorService.getDirectoryPage(
+          params,
+          controller.signal,
+        );
         if (!controller.signal.aborted) {
-          setResponse({ key: requestKey, profiles: result.profiles, moreRecords: result.moreRecords, error: null });
+          setResponse({
+            key: requestKey,
+            profiles: result.profiles,
+            moreRecords: result.moreRecords,
+            totalRecords: result.totalRecords,
+            perPage: result.perPage,
+            error: null,
+          });
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -39,7 +59,12 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
             key: requestKey,
             profiles: [],
             moreRecords: false,
-            error: error instanceof Error ? error.message : "Couldn't load tutors. Please try again.",
+            totalRecords: null,
+            perPage: 12,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Couldn't load tutors. Please try again.",
           });
         }
       }
@@ -51,13 +76,61 @@ export default function useMentorDirectory(filters: MentorDirectoryFilters) {
   }, [filterKey, page, requestKey]);
 
   const current = response?.key === requestKey ? response : null;
+
+  async function toggleLike(id: number, isLiked: boolean): Promise<boolean> {
+    if (pendingLikes.current.has(id)) return false;
+    pendingLikes.current.add(id);
+    setLikingIds((ids) => [...ids, id]);
+    setLikeError(null);
+    try {
+      await mentorService.toggleLike(id, isLiked);
+      const liked = !isLiked;
+      setResponse((previous) => {
+        if (
+          !previous ||
+          !previous.profiles.some((profile) => profile.id === id)
+        )
+          return previous;
+        return {
+          ...previous,
+          profiles: previous.profiles.map((profile) =>
+            profile.id === id
+              ? {
+                  ...profile,
+                  is_liked: liked,
+                  total_likes: Math.max(
+                    0,
+                    profile.total_likes +
+                      (profile.is_liked === liked ? 0 : liked ? 1 : -1),
+                  ),
+                }
+              : profile,
+          ),
+        };
+      });
+      return true;
+    } catch {
+      setLikeError("Couldn't update like. Please try again.");
+      return false;
+    } finally {
+      pendingLikes.current.delete(id);
+      setLikingIds((ids) => ids.filter((pendingId) => pendingId !== id));
+    }
+  }
+
   return {
     profiles: current?.profiles ?? [],
     loading: current === null,
     error: current?.error ?? null,
     moreRecords: current?.moreRecords ?? false,
+    totalRecords: current?.totalRecords ?? null,
+    perPage: current?.perPage ?? 12,
     page,
-    setPage: (nextPage: number) => setNavigation({ filterKey, page: Math.max(1, nextPage) }),
+    setPage: (nextPage: number) =>
+      setNavigation({ filterKey, page: Math.max(1, nextPage) }),
     refresh: () => setRevision((value) => value + 1),
+    toggleLike,
+    likingIds,
+    likeError,
   };
 }

@@ -103,7 +103,7 @@ function Attempts() {
         )
       )}
       {records && !error && (
-        <Pagination info={records.info} busy={loading} onPage={setPage} />
+        <Pagination count={records.data.length} info={records.info} busy={loading} onPage={setPage} />
       )}
     </main>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import { useEffect, useId, useRef, useState } from "react";
 import DatePicker from "@/components/ui/DatePicker";
 import enquiryService, { type EnquiryId, type EnquiryHistoryRecord } from "@/services/enquiry.service";
@@ -19,6 +21,7 @@ export default function EnquiryHistory({ enquiryId, readOnly = false }: { enquir
   const [entries, setEntries] = useState<EnquiryHistoryRecord[]>([]);
   const [page, setPage] = useState(1);
   const [moreRecords, setMoreRecords] = useState(false);
+  const [pagination, setPagination] = useState<{ perPage: number; totalRecords: number | null }>({ perPage: 200, totalRecords: null });
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -38,7 +41,7 @@ export default function EnquiryHistory({ enquiryId, readOnly = false }: { enquir
       setLoading(true); setLoadError("");
       try {
         const result = await enquiryService.getHistory(enquiryId, page, controller.signal);
-        if (!controller.signal.aborted) { setEntries(result.records); setMoreRecords(result.moreRecords); }
+        if (!controller.signal.aborted) { setEntries(result.records); setMoreRecords(result.moreRecords); setPagination({ perPage: result.perPage, totalRecords: result.totalRecords }); }
       } catch (error) {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Unable to load history.");
       } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -134,7 +137,7 @@ export default function EnquiryHistory({ enquiryId, readOnly = false }: { enquir
           </ol>
         )}
       </div>
-      {!loadError && (page > 1 || moreRecords) && <nav aria-label="History pages" className="mt-5 flex items-center justify-between text-sm"><button type="button" disabled={loading || busy || page <= 1} onClick={() => { setPage(page - 1); setEditing(null); }} className="disabled:opacity-40">Previous</button><span>Page {page}</span><button type="button" disabled={loading || busy || !moreRecords} onClick={() => { setPage(page + 1); setEditing(null); }} className="disabled:opacity-40">Next</button></nav>}
+      {!loadError && <ListPagination page={page} {...pagination} moreRecords={moreRecords} count={entries.length} busy={loading || busy} onPage={(page) => { setPage(page); setEditing(null); }} noun="history entries" label="History pages" />}
     </section>
   );
 }

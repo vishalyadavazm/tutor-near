@@ -503,6 +503,7 @@ function detailComponents() {
             "./PermissionsProvider",
             "./SeriesForm",
             "./StudentTests",
+            "./Leaderboard",
           ].includes(name)
         )
           return {};

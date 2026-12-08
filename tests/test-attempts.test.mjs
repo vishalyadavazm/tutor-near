@@ -402,6 +402,7 @@ function harness(
         };
       if (name === "./TestUI") return UI;
       if (name === "./QuestionEditor") return { QuestionImage: () => null };
+      if (name === "./Leaderboard") return () => null;
       if (name === "./AttemptButton")
         return function MockAttemptButton() {
           return React.createElement("button", null, "Attempt test");

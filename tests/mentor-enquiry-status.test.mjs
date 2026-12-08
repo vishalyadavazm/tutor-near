@@ -52,6 +52,7 @@ function harness(path, dependencies = {}) {
     vm.runInNewContext(code(file), {
       exports, Error,
       require(name) {
+        if (name === "@/components/common/ListPagination") return () => null;
         if (name in dependencies) return dependencies[name];
         if (name in paths) return load(paths[name]);
         if (name === "react") return react;

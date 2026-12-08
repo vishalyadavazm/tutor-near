@@ -15,6 +15,7 @@ import {
 } from "@/services/test-series.service";
 import { notifySuccess } from "@/lib/notifications";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
+import LeaderboardButton from "./Leaderboard";
 import {
   card,
   ConfirmDelete,
@@ -248,6 +249,7 @@ function Tests({ basePath }: { basePath: string }) {
                         >
                           View test →
                         </Link>
+                        <LeaderboardButton series={series} />
                         {canManageTest(
                           access.account,
                           series,
@@ -284,7 +286,7 @@ function Tests({ basePath }: { basePath: string }) {
             )
           )}
           {!list.error && (
-            <Pagination info={list.info} busy={list.loading} onPage={setPage} />
+            <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
           )}
         </>
       ) : (
@@ -340,7 +342,12 @@ export default function SeriesList({
   basePath?: string;
 }) {
   const access = usePermissions();
-  if (["student", "parent"].includes(access.account?.profile_type?.toLowerCase() ?? "")) return <StudentTests />;
+  if (
+    ["student", "parent"].includes(
+      access.account?.profile_type?.toLowerCase() ?? "",
+    )
+  )
+    return <StudentTests />;
   return (
     <ModuleGate module="test_series">
       <Tests basePath={basePath} />

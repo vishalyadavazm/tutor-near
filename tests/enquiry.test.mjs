@@ -175,6 +175,7 @@ test("transferred history displays existing remarks without mutation controls", 
       if (name === "@/lib/calendar") return {};
       if (name === "@/components/ui/DatePicker") return function MockDatePicker() { return null; };
       if (name === "@/services/enquiry.service") return { getHistory: async () => ({ records: [{ id: 1, action: "remark", remarks: "Called the student before transfer" }], moreRecords: false }) };
+      if (name === "@/components/common/ListPagination") return () => null;
       throw new Error(name);
     },
   });

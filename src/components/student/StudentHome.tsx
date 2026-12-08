@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import { notifySuccess } from "@/lib/notifications";
 
 import Select from "@/components/ui/Select";
@@ -241,11 +243,12 @@ function TeacherCard({
       className="group relative flex flex-col h-full bg-white border border-gray-100 rounded-xl p-4 hover:border-orange-200 hover:shadow-md transition-all duration-150 animate-fade-in-up"
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
     >
-      {/* Save button — floating top-right */}
+      {/* Like button — floating top-right */}
       <button
         onClick={onToggleLike}
         disabled={liking}
         aria-label={t.isLiked ? "Unlike tutor" : "Like tutor"}
+        aria-pressed={t.isLiked}
         className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 shadow-sm hover:border-red-200 hover:text-red-500 hover:scale-110 active:scale-90 transition-all disabled:opacity-50"
       >
         {t.isLiked ? (
@@ -423,6 +426,7 @@ function TeacherListItem({
             onClick={onToggleLike}
             disabled={liking}
             aria-label={t.isLiked ? "Unlike tutor" : "Like tutor"}
+            aria-pressed={t.isLiked}
             className="h-10 w-10 shrink-0 rounded-full sm:h-8 sm:w-8 bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:border-red-200 hover:text-red-500 hover:scale-110 active:scale-90 transition-all disabled:opacity-50"
           >
             {t.isLiked ? (
@@ -479,7 +483,7 @@ export default function StudentHome({
   const [expBucket, setExpBucket] = useState("");
   const [sortBy, setSortBy] = useState<MentorSort>("relevant");
   const {
-    profiles, loading, error: loadError, moreRecords, page, setPage, refresh,
+    profiles, loading, error: loadError, moreRecords, page, setPage, refresh, totalRecords, perPage, toggleLike, likingIds, likeError,
   } = useMentorDirectory({
     searchField,
     searchText,
@@ -489,8 +493,6 @@ export default function StudentHome({
     experience: expBucket,
     sort: sortBy,
   });
-  const [likingId, setLikingId] = useState<number | null>(null);
-  const [likeError, setLikeError] = useState<string | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const mobileFiltersId = useId();
   const mobileFiltersRef = useRef<HTMLDivElement>(null);
@@ -591,18 +593,9 @@ export default function StudentHome({
     );
   }
   async function handleToggleLike(id: number, isLiked: boolean) {
-    setLikingId(id);
-    setLikeError(null);
-    try {
-      await mentorService.toggleLike(id, isLiked);
-      refresh();
+    if (await toggleLike(id, isLiked)) {
       notifySuccess(isLiked ? "Like removed." : "Tutor liked.", "tutor-like");
-    } catch {
-      setLikeError("Couldn't update like. Please try again.");
-    } finally {
-      setLikingId(null);
     }
-
   }
 
   useEffect(() => {
@@ -944,7 +937,7 @@ export default function StudentHome({
               <h1 className="text-lg font-bold" style={{ color: NAVY }}>
                 Find your perfect tutor{" "}
                 <span className="text-sm font-normal text-gray-500">
-                  {loading ? "· Searching…" : `· ${results.length} tutor${results.length === 1 ? "" : "s"} on this page`}
+                  {loading ? "· Searching…" : `· ${totalRecords ?? results.length} tutor${(totalRecords ?? results.length) === 1 ? "" : "s"}${totalRecords === null ? " on this page" : " found"}`}
                 </span>
               </h1>
               <p className="text-sm text-gray-500 mt-0.5">
@@ -1122,7 +1115,7 @@ export default function StudentHome({
                   key={t.id}
                   t={t}
                   index={i}
-                  liking={likingId === t.id}
+                  liking={likingIds.includes(t.id)}
                   onToggleLike={() => handleToggleLike(t.id, t.isLiked)}
                   onContact={() => { if (t.isAvailable) setContactTeacher(t); }}
                 />
@@ -1135,7 +1128,7 @@ export default function StudentHome({
                   key={t.id}
                   t={t}
                   index={i}
-                  liking={likingId === t.id}
+                  liking={likingIds.includes(t.id)}
                   onToggleLike={() => handleToggleLike(t.id, t.isLiked)}
                   onContact={() => { if (t.isAvailable) setContactTeacher(t); }}
                 />
@@ -1143,26 +1136,7 @@ export default function StudentHome({
             </div>
           )}
 
-          {/* The backend provides a next-page flag, not a total result count. */}
-          {!loadError && (page > 1 || moreRecords || results.length > 0) && (
-            <nav aria-label="Tutor pages" className="flex items-center justify-between gap-3 py-4 text-sm">
-              <button
-                type="button"
-                onClick={() => setPage(page - 1)}
-                disabled={loading || page <= 1}
-                className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >Previous</button>
-              <span role="status" className="text-center text-gray-500">
-                Page {page}{!loading && ` · ${results.length} tutors`}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage(page + 1)}
-                disabled={loading || !moreRecords}
-                className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >Next</button>
-            </nav>
-          )}
+          {!loadError && <ListPagination page={page} perPage={perPage} moreRecords={moreRecords} totalRecords={totalRecords} count={results.length} busy={loading} onPage={setPage} noun="tutors" label="Tutor pages" className="py-4" />}
         </div>
       </div>
 

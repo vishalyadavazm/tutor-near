@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import BackLink from "@/components/common/BackLink";
+import ListPagination from "@/components/common/ListPagination";
 import EnquiryStatusBadge from "@/components/admin/EnquiryStatusBadge";
 import enquiryService, { type EnquiryRecord } from "@/services/enquiry.service";
 
@@ -9,6 +10,7 @@ export default function MyEnquiries() {
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [page, setPage] = useState(1);
   const [moreRecords, setMoreRecords] = useState(false);
+  const [pagination, setPagination] = useState<{ perPage: number; totalRecords: number | null }>({ perPage: 10, totalRecords: null });
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function MyEnquiries() {
       try {
         // Ownership is enforced by the API; no user IDs or local filtering needed.
         const result = await enquiryService.getAll(page, 10, "-created_t,id", undefined, controller.signal);
-        if (!controller.signal.aborted) { setEnquiries(result.enquiries); setMoreRecords(result.moreRecords); }
+        if (!controller.signal.aborted) { setEnquiries(result.enquiries); setMoreRecords(result.moreRecords); setPagination({ perPage: result.perPage, totalRecords: result.totalRecords }); }
       } catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Unable to load your enquiries."); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     }
@@ -34,7 +36,7 @@ export default function MyEnquiries() {
         <p className="mt-3 text-sm text-gray-500">{[enquiry.class_of_interest, enquiry.subject_of_interest].filter(Boolean).join(" · ")}</p>
         <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">{enquiry.message}</p>
       </article>)}</div>}
-      {!error && (page > 1 || moreRecords) && <nav aria-label="My enquiry pages" className="flex items-center justify-between border-t border-gray-100 p-5 text-sm"><button type="button" disabled={loading || page <= 1} onClick={() => setPage(page - 1)} className="disabled:opacity-40">Previous</button><span>Page {page}</span><button type="button" disabled={loading || !moreRecords} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Next</button></nav>}
+      {!error && <ListPagination page={page} {...pagination} moreRecords={moreRecords} count={enquiries.length} busy={loading} onPage={setPage} noun="enquiries" label="My enquiry pages" className="border-t border-gray-100 p-5" />}
     </section>
   </div></main>;
 }

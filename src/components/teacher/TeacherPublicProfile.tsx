@@ -1,5 +1,7 @@
 "use client";
 
+import ListPagination from "@/components/common/ListPagination";
+
 import { notifySuccess } from "@/lib/notifications";
 
 import { useState, useEffect, useSyncExternalStore } from "react";
@@ -12,8 +14,6 @@ import {
   AiOutlineShareAlt,
   AiOutlineClose,
   AiOutlineBell,
-  AiOutlineLeft,
-  AiOutlineRight,
 } from "react-icons/ai";
 import { BsShieldCheck, BsHeart, BsHeartFill, BsStarFill, BsStar } from "react-icons/bs";
 import { FiBookOpen } from "react-icons/fi";
@@ -271,6 +271,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentsPage, setCommentsPage] = useState(1);
   const [commentsHaveMore, setCommentsHaveMore] = useState(false);
+  const [commentPagination, setCommentPagination] = useState<{ perPage: number; totalRecords: number | null }>({ perPage: 10, totalRecords: null });
   const [changingCommentPage, setChangingCommentPage] = useState(false);
   const [commentPageError, setCommentPageError] = useState<string | null>(null);
   const [showComments, setShowComments] = useState(false);
@@ -328,6 +329,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
           setComments(response.comments);
           setCommentsPage(response.page);
           setCommentsHaveMore(response.moreRecords);
+          setCommentPagination({ perPage: response.perPage, totalRecords: response.totalRecords });
         }
       } catch {
         if (!cancelled) setCommentsError("Couldn't load comments. Please try again later.");
@@ -430,6 +432,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
       setComments(response.comments);
       setCommentsPage(response.page);
       setCommentsHaveMore(response.moreRecords);
+          setCommentPagination({ perPage: response.perPage, totalRecords: response.totalRecords });
       setCommentsError(null);
     } catch {
       setCommentsError("Your comment was posted, but the list couldn't refresh.");
@@ -474,7 +477,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
 
   async function handleCommentPageChange(page: number) {
     if (page < 1 || page === commentsPage || changingCommentPage) return;
-    if (page > commentsPage && !commentsHaveMore) return;
+    if (page > commentsPage && (commentPagination.totalRecords === null ? !commentsHaveMore : (page - 1) * commentPagination.perPage >= commentPagination.totalRecords)) return;
 
     setChangingCommentPage(true);
     setCommentPageError(null);
@@ -483,6 +486,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
       setComments(response.comments);
       setCommentsPage(response.page);
       setCommentsHaveMore(response.moreRecords);
+          setCommentPagination({ perPage: response.perPage, totalRecords: response.totalRecords });
     } catch {
       setCommentPageError("Couldn't load comments. Please try again.");
     } finally {
@@ -977,7 +981,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
 
                   <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                     <div className="sr-only" aria-live="polite">
-                      {commentsLoading ? "Loading comments" : `${comments.length} comments shown`}
+                      {commentsLoading ? "Loading comments" : `${comments.length} comments shown${commentPagination.totalRecords === null ? "" : ` of ${commentPagination.totalRecords}`}`}
                     </div>
 
                 {commentsLoading ? (
@@ -1083,39 +1087,10 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
                   </div>
                 )}
 
-                {comments.length > 0 && !commentsLoading && !commentsError && (
-                  <nav aria-label="Comments pagination" className="mt-3 border-t border-gray-100 pt-3">
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCommentPageChange(commentsPage - 1)}
-                        disabled={commentsPage <= 1 || changingCommentPage}
-                        className="inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 text-[10px] font-medium text-gray-600 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:text-gray-400 disabled:opacity-60"
-                      >
-                        <AiOutlineLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                        Previous
-                      </button>
-                      <div className="min-w-20 text-center" aria-live="polite">
-                        <p className="text-[10px] text-gray-600">
-                          Page <span className="font-semibold text-gray-900">{commentsPage}</span>
-                        </p>
-                        {changingCommentPage && <p className="mt-0.5 text-xs text-gray-500">Loading…</p>}
-                        {commentPageError && (
-                          <p role="alert" className="mt-1 text-xs text-red-600">{commentPageError}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCommentPageChange(commentsPage + 1)}
-                        disabled={!commentsHaveMore || changingCommentPage}
-                        className="inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 text-[10px] font-medium text-gray-600 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:text-gray-400 disabled:opacity-60"
-                      >
-                        Next
-                        <AiOutlineRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </nav>
-                )}
+                {!commentsLoading && !commentsError && <>
+                  <ListPagination page={commentsPage} {...commentPagination} moreRecords={commentsHaveMore} count={comments.length} busy={changingCommentPage} onPage={(page) => void handleCommentPageChange(page)} noun="comments" label="Comments pagination" className="mt-3 border-t border-gray-100 pt-3" />
+                  {commentPageError && <p role="alert" className="mt-2 text-xs text-red-600">{commentPageError}</p>}
+                </>}
                   </div>
 
                   <form onSubmit={handleSubmitComment} className="shrink-0 border-t border-gray-100 bg-white px-5 py-3.5">

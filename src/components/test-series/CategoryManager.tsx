@@ -287,7 +287,7 @@ function Categories() {
             )
           )}
           {!list.error && (
-            <Pagination info={list.info} busy={list.loading} onPage={setPage} />
+            <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
           )}
         </>
       ) : (

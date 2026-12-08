@@ -7,6 +7,8 @@ export const API = {
   TEST_QUESTIONS: "/test-series/questions",
   TEST_ATTEMPTS: "/test-series/attempts",
   LOGIN: "/auth/passwordlogin/",
+  REFRESH_TOKEN: "/auth/refreshtoken",
+  LOGOUT: "/auth/logout",
   ADMIN_LOGIN: "/auth/adminpasswordlogin",
   REGISTER_STAFF: "/auth/registerstaffnewuser",
   ALL_STAFF: "/auth/allstaff",

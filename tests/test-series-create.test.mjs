@@ -77,6 +77,7 @@ function harness(
         return { usePathname: () => "/admin/test-series" };
       if (name === "@/components/ui/Select") return "test-select";
       if (name === "./StudentTests") return "student-tests";
+      if (name === "./Leaderboard") return "leaderboard-button";
       if (name === "@/lib/test-series") return { permitted, canManageTest };
       if (name === "@/services/test-series.service")
         return { getActiveTestCategories: async () => [category], ...services };
