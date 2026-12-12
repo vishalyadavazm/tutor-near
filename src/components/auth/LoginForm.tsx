@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { AiOutlineMail } from "react-icons/ai";
+import { AiOutlineArrowRight, AiOutlineMail, AiOutlineSafetyCertificate } from "react-icons/ai";
 import PasswordInput from "./PasswordInput";
 import OTPLogin from "./OTPLogin";
 import { loginSchema, LoginFormData } from "@/lib/validations";
@@ -145,6 +145,16 @@ export default function LoginForm() {
           Create account
         </Link>
       </p>
+      <div className="mt-6 border-t border-gray-100 pt-4">
+        <Link
+          href="/admin"
+          className="mx-auto flex w-fit items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-orange-50 hover:text-brand-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+        >
+          <AiOutlineSafetyCertificate aria-hidden="true" className="h-4 w-4 shrink-0" />
+          Admin / Staff sign in
+          <AiOutlineArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+        </Link>
+      </div>
     </div>
   );
 }

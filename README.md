@@ -5,6 +5,7 @@ TutorNear is a tutoring marketplace frontend built with Next.js, React, and Type
 ## Features
 
 - Public tutor directory with search, location, course, experience, rating, and verification filters
+- Homepage Test Series section with navigation, practice features and sign-in continuation to the test catalog
 - Student and teacher registration with OTP verification
 - Password and OTP login
 - Shared signed-in account controls across application headers, including job posts and post details; name and photo load once per session and refresh after profile saves

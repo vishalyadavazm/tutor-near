@@ -8,7 +8,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { API } from "../src/constants/api.ts";
 import { formatExperience, toDisplayTeacherFromPublic } from "../src/utils/teacherDisplay.ts";
-import { getFeaturedCourses, teacherBrowseHref } from "../src/lib/homepage.ts";
+import { getFeaturedCourses, teacherBrowseHref, testSeriesBrowseHref } from "../src/lib/homepage.ts";
 
 const mentor = {
   id: 24, first_name: "Asha", last_name: "Singh", total_rating: 4.8, rating_count: 50, total_likes: 31,
@@ -82,6 +82,21 @@ test("unrated or unnamed public mentors have accurate card fallbacks", () => {
 });
 
 const homeCode = compile("../src/components/home/HomePage.tsx");
+const homeTestsCode = compile("../src/components/home/HomeTestSeries.tsx");
+
+function homeTestsModule() {
+  const exports = {};
+  vm.runInNewContext(homeTestsCode, {
+    exports,
+    require(name) {
+      if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name.startsWith("react-icons/")) return new Proxy({}, { get: () => () => null });
+      if (name === "next/link") return ({ children, ...props }) => React.createElement("a", props, children);
+      throw Error(name);
+    },
+  });
+  return exports;
+}
 
 async function renderHomepage({ authenticated = false, mentors = [mentor], error = false, posts } = {}) {
   const exports = {};
@@ -95,6 +110,7 @@ async function renderHomepage({ authenticated = false, mentors = [mentor], error
     exports, AbortController, URLSearchParams,
     require(name) {
       if (name === "@/components/common/AccountActions") return () => null;
+      if (name === "@/components/home/HomeTestSeries") return homeTestsModule();
       if (name === "react") return {
         ...React,
         useState(initial) {
@@ -111,7 +127,7 @@ async function renderHomepage({ authenticated = false, mentors = [mentor], error
       if (name === "next/navigation") return { useRouter: () => ({}) };
       if (name === "@/utils/auth") return { getIsTeacherSnapshot: function getIsTeacherSnapshot() {} };
       if (name === "@/services/auth.service") return {};
-      if (name === "@/lib/homepage") return { getFeaturedCourses, teacherBrowseHref };
+      if (name === "@/lib/homepage") return { getFeaturedCourses, teacherBrowseHref, testSeriesBrowseHref };
       if (name === "@/services/public-mentor.service") return { async getTopMentors() {
         calls.mentors += 1;
         if (error) throw new Error("Temporarily unavailable");
@@ -136,6 +152,9 @@ test("guests see real top mentors and login links without requesting authenticat
   assert.equal(calls.mentors, 1);
   assert.equal(calls.posts, 0);
   assert.match(html, /Top-rated tutors/);
+  assert.match(html, /id="test-series"/);
+  assert.match(html, /Timed practice|Save and resume|Results and leaderboards/);
+  assert.match(html, /href="\/login\?next=%2Ftest-series"[^>]*>Sign in to explore tests/);
   assert.match(html, /Asha Singh/);
   assert.match(html, /Currently unavailable/);
   assert.match(html, /href="\/login\?next=%2Fteacher%2F24"[^>]*>Sign in to view profile/);
@@ -150,6 +169,7 @@ test("signed-in visitors retain full-profile and directory links plus job posts"
   assert.match(html, /href="\/teacher\/24"[^>]*>View Profile/);
   assert.match(html, /href="\/student"[^>]*>View all tutors/);
   assert.match(html, /Featured job posts/);
+  assert.match(html, /href="\/test-series"[^>]*>Explore test series/);
 });
 
 test("a public API failure stays on the homepage with a retry option", async () => {
@@ -176,7 +196,7 @@ test("homepage subjects come from the returned mentors, not sample trending sear
 
 test("homepage navigation has section targets, one main heading and role-specific registration links", async () => {
   const { html } = await renderHomepage();
-  for (const id of ["main-content", "tutors", "how-it-works", "teach", "faqs"]) assert.ok(html.includes(`id="${id}"`));
+  for (const id of ["main-content", "tutors", "test-series", "how-it-works", "teach", "faqs"]) assert.ok(html.includes(`id="${id}"`));
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
   assert.match(html, /href="\/register\?role=teacher"/);
   assert.match(html, /href="\/register\?role=student"/);
@@ -206,6 +226,9 @@ test("login continuation accepts teacher routes and preserves searches without e
   for (const [next, expected] of [
     ["/student?search=Physics&city=Delhi", "/student?search=Physics&city=Delhi"],
     ["/teacher/24", "/teacher/24"],
+    ["/test-series", "/test-series"],
+    ["/test-series/../../admin", "/student"],
+    ["/test-series//example.test", "/student"],
     ["https://example.test", "/student"],
     ["//example.test", "/student"],
     ["/student/../../admin", "/student"],
@@ -217,6 +240,22 @@ test("login continuation accepts teacher routes and preserves searches without e
       exports, URLSearchParams, window: { location: { search: `?next=${encodeURIComponent(next)}` } },
       localStorage: { getItem: () => "student" },
       require(name) { if (name === "@/utils/account") return { ACCOUNT_PROFILE_KEY: "accountProfile" }; throw new Error(name); },
+    });
+    exports.redirectByRole({ push: (path) => { destination = path; } });
+    assert.equal(destination, expected);
+  }
+});
+
+test("test series login continuation works for teachers and keeps administration redirects separate", () => {
+  assert.equal(testSeriesBrowseHref(false), "/login?next=%2Ftest-series");
+  assert.equal(testSeriesBrowseHref(true), "/test-series");
+  for (const [role, expected] of [["teacher", "/test-series"], ["student", "/test-series"], ["admin", "/admin/dashboard"], ["staff", "/admin/dashboard"]]) {
+    const exports = {};
+    let destination;
+    vm.runInNewContext(compile("../src/utils/auth.ts"), {
+      exports, URLSearchParams, window: { location: { search: "?next=%2Ftest-series" } },
+      localStorage: { getItem: () => role },
+      require(name) { if (name === "@/utils/account") return { ACCOUNT_PROFILE_KEY: "accountProfile" }; throw Error(name); },
     });
     exports.redirectByRole({ push: (path) => { destination = path; } });
     assert.equal(destination, expected);

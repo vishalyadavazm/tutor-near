@@ -81,8 +81,8 @@ export const removeRole = () => {
 export const redirectByRole = (router: { push: (path: string) => void }) => {
     const role = getRole();
     const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
-    // Only continue to teacher browsing routes; never accept an external redirect.
-    if (role !== "admin" && role !== "staff" && next && /^\/(?:student(?:\?|$)|teacher\/\d+(?:\?|$))/.test(next)) {
+    // Continue only to explicitly allowed catalog and teacher routes.
+    if (role !== "admin" && role !== "staff" && next && (next === "/test-series" || /^\/(?:student(?:\?|$)|teacher\/\d+(?:\?|$))/.test(next))) {
         router.push(next);
         return;
     }

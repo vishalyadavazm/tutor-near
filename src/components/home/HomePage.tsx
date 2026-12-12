@@ -11,13 +11,15 @@ import AuthService from "@/services/auth.service";
 import { getTopMentors } from "@/services/public-mentor.service";
 import studentService, { type StudentPost } from "@/services/student.service";
 import JobPostSlider from "@/components/student/JobPostSlider";
-import { getFeaturedCourses, teacherBrowseHref } from "@/lib/homepage";
+import HomeTestSeries from "@/components/home/HomeTestSeries";
+import { getFeaturedCourses, teacherBrowseHref, testSeriesBrowseHref } from "@/lib/homepage";
 import { type DisplayTeacher, formatExperience, toDisplayTeacherFromPublic } from "@/utils/teacherDisplay";
 import { getIsAuthenticatedSnapshot, getIsTeacherSnapshot, subscribeToRoleChanges } from "@/utils/auth";
 
 const PRIMARY_LINK = "inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-orange px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#cf5312] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-orange";
 const NAV_LINKS = [
   { href: "#tutors", label: "Find tutors" },
+  { href: "#test-series", label: "Test series" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#teach", label: "For teachers" },
   { href: "#faqs", label: "FAQs" },
@@ -28,6 +30,7 @@ const STEPS = [
   { title: "Send an enquiry", description: "Contact an available teacher and track your enquiry in your account." },
 ];
 const FAQS = [
+  { question: "Can I take practice tests on TutorNear?", answer: "Yes. Sign in to explore published test series. You can attempt an active test once, resume an unfinished test while time remains, and review your score and explanations after completion." },
   { question: "Can I explore teachers before signing in?", answer: "Yes. You can see a selection of our top-rated, verified teachers here. Sign in to browse more teachers, view full profiles, like teachers and send enquiries." },
   { question: "How can I find a teacher for my course or city?", answer: "Sign in to browse the teacher directory. Search by course, class or city and use the filters to narrow down your options." },
   { question: "Can I find online and in-person teachers?", answer: "Teachers select their own teaching modes. Check each teacher’s profile to see whether they teach online, at home or at a teaching centre." },
@@ -130,6 +133,7 @@ export default function HomePage() {
   const courses = getFeaturedCourses(teachers);
   const browseHref = teacherBrowseHref(isLoggedIn);
   const teachHref = isLoggedIn ? "/profile" : "/register?role=teacher";
+  const testsHref = testSeriesBrowseHref(isLoggedIn);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,10 +200,10 @@ export default function HomePage() {
               <div>
                 <p className="mb-5 flex items-center gap-2 text-xs font-medium tracking-wide text-orange-200"><span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />For students &amp; parents</p>
                 <h1 className="max-w-xl text-[36px] font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[52px]">Find a teacher<br /><span className="text-[#FFAD77]">you can learn with.</span></h1>
-                <p className="mt-5 max-w-md text-sm leading-7 text-slate-300 sm:text-base">Compare subjects, experience and ratings. Connect with verified teachers who match what you want to learn.</p>
+                <p className="mt-5 max-w-md text-sm leading-7 text-slate-300 sm:text-base">Connect with verified teachers who match what you want to learn. Practise with test series and review your results as you prepare.</p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a href="#tutors" className={`${PRIMARY_LINK} px-6`}>Explore teachers<FiArrowRight aria-hidden="true" /></a>
-                  <a href="#how-it-works" className="inline-flex items-center justify-center rounded-xl border border-white/25 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10">How it works</a>
+                  <a href="#test-series" className="inline-flex items-center justify-center rounded-xl border border-white/25 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10">Explore test series</a>
                 </div>
                 <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5"><BsShieldCheck className="h-3.5 w-3.5 text-[#FFAD77]" aria-hidden="true" />Verified profiles</span>
@@ -247,6 +251,8 @@ export default function HomePage() {
             </div>
           </section>
         )}
+
+        <HomeTestSeries href={testsHref} isLoggedIn={isLoggedIn} />
 
         <section id="how-it-works" aria-labelledby="steps-heading" className="scroll-mt-24 border-y border-slate-100 bg-[#FAFAFC] px-5 py-12 sm:px-8 sm:py-16">
           <div className="mx-auto max-w-7xl">
@@ -296,8 +302,8 @@ export default function HomePage() {
       <footer className="bg-brand-navy px-5 pb-7 pt-12 text-slate-400 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-9 sm:grid-cols-[1.5fr_1fr_1fr]">
-            <div><Brand light /><p className="mt-4 max-w-xs text-sm leading-6">Browse verified teacher profiles and connect through TutorNear.</p></div>
-            <div><h2 className="text-xs font-semibold uppercase tracking-wider text-white">Explore</h2><nav aria-label="Footer explore" className="mt-4 flex flex-col items-start gap-3 text-sm"><a href="#tutors" className="hover:text-white">Find teachers</a><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#faqs" className="hover:text-white">Frequently asked questions</a></nav></div>
+            <div><Brand light /><p className="mt-4 max-w-xs text-sm leading-6">Find verified teachers, practise with test series and review your results on TutorNear.</p></div>
+            <div><h2 className="text-xs font-semibold uppercase tracking-wider text-white">Explore</h2><nav aria-label="Footer explore" className="mt-4 flex flex-col items-start gap-3 text-sm"><a href="#tutors" className="hover:text-white">Find teachers</a><Link href={testsHref} className="hover:text-white">Test series</Link><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#faqs" className="hover:text-white">Frequently asked questions</a></nav></div>
             <div><h2 className="text-xs font-semibold uppercase tracking-wider text-white">Your account</h2><nav aria-label="Footer account" className="mt-4 flex flex-col items-start gap-3 text-sm">{isLoggedIn ? <><Link href="/profile" className="hover:text-white">My profile</Link><Link href="/student" className="hover:text-white">Browse teachers</Link></> : <><Link href="/login" className="hover:text-white">Sign in</Link><Link href="/register?role=student" className="hover:text-white">Create a student account</Link><Link href="/register?role=teacher" className="hover:text-white">Join as a teacher</Link></>}</nav></div>
           </div>
           <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs"><p>© {new Date().getFullYear()} TutorNear. All rights reserved.</p><a href="#main-content" className="hover:text-white">Back to top ↑</a></div>
