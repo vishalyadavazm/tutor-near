@@ -7,6 +7,7 @@ import { QuestionImage } from "./QuestionEditor";
 import { card, secondary } from "./TestUI";
 import LeaderboardButton from "./Leaderboard";
 import AccountActions from "@/components/common/AccountActions";
+import BackLink from "@/components/common/BackLink";
 
 export default function AttemptResult({
   attempt,
@@ -20,6 +21,9 @@ export default function AttemptResult({
   const question = attempt.questions[index];
   return (
     <main className="mx-auto min-h-dvh max-w-7xl px-4 py-6 text-gray-900 sm:px-6">
+      <BackLink href="/student/test-series" className="mb-4">
+        Back to test series
+      </BackLink>
       <header className={`${card} mb-5`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

@@ -6,6 +6,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { getRole, subscribeToRoleChanges } from "@/utils/auth";
 import { usePermissions } from "./PermissionsProvider";
 import AccountActions from "@/components/common/AccountActions";
+import BackLink from "@/components/common/BackLink";
 
 export default function TestSeriesShell({ children }: { children: ReactNode }) {
   const access = usePermissions();
@@ -75,16 +76,15 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
               My attempts
             </Link>
           )}
-          <Link
-            href={dashboard}
-            className="ml-auto text-sm font-medium text-gray-600 hover:text-brand-orange"
-          >
-            Dashboard
-          </Link>
-          <AccountActions />
+          <AccountActions className="ml-auto" />
         </nav>
       </header>
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</div>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <BackLink href={dashboard} className="mb-4">
+          Dashboard
+        </BackLink>
+        {children}
+      </div>
     </div>
   );
 }

@@ -269,6 +269,7 @@ function harness(
     list = () => ({ data: [], info: {}, loading: false, error: "" }),
     account = student,
     storage = new Map(),
+    exportName = "default",
   } = {},
 ) {
   const state = [];
@@ -326,6 +327,7 @@ function harness(
     TestModal: ({ children }) =>
       React.createElement("div", { role: "dialog" }, children),
     Pagination: () => null,
+    Flag: ({ children }) => React.createElement("span", null, children),
     ErrorNote: ({ message }) =>
       message ? React.createElement("p", { role: "alert" }, message) : null,
     errorText: (error) => error.message,
@@ -361,6 +363,7 @@ function harness(
       if (name === "react/jsx-runtime") return jsxRuntime;
       if (name === "@/components/common/AccountActions") return () => null;
       if (name === "next/link") return Link;
+      if (name === "@/components/common/BackLink") return Link;
       if (name === "next/navigation")
         return {
           useRouter: () => ({ push: (path) => navigations.push(path) }),
@@ -390,8 +393,10 @@ function harness(
         };
       if (name === "@/services/test-series.service")
         return {
+          getTestRecord: async () => series,
           testFilter: (field, query) =>
             query ? `${field}:contains:${query}` : "",
+          ...api,
         };
       if (name === "./PermissionsProvider")
         return {
@@ -413,7 +418,7 @@ function harness(
   };
   vm.runInNewContext(code(path), { ...context, exports });
   let tree;
-  const render = (component = exports.default) => {
+  const render = (component = exports[exportName]) => {
     cursor = 0;
     tree = component(props);
     if (tree?.type === "module-gate")
@@ -455,7 +460,7 @@ function harness(
   };
 }
 
-test("the student catalog requests only active published tests and exposes no management controls", () => {
+test("the student catalog includes inactive published tests, hides drafts and exposes no management controls", () => {
   let query;
   const view = harness("../src/components/test-series/StudentTests.tsx", {
     list: (_kind, value) => {
@@ -463,6 +468,7 @@ test("the student catalog requests only active published tests and exposes no ma
       return {
         data: [
           series,
+          { ...series, id: 7, name: "Inactive Math", is_active: false },
           { ...series, id: 6, name: "DRAFT HIDDEN", is_published: false },
         ],
         info: {},
@@ -472,10 +478,99 @@ test("the student catalog requests only active published tests and exposes no ma
     },
   });
   const html = view.html();
-  assert.match(query.filter, /is_published:eq:true,is_active:eq:true/);
+  assert.equal(query.filter, "is_published:eq:true");
   assert.equal(query.per_page, 10);
   assert.match(html, /Published Math|Attempt test/);
+  assert.match(html, /Inactive Math/);
+  assert.match(html, />Inactive</);
   assert.doesNotMatch(html, /DRAFT HIDDEN|Create test|Add test|Edit test/);
+});
+
+test("inactive tests disable attempts and cannot open the start confirmation or call the API", () => {
+  let calls = 0;
+  const view = harness("../src/components/test-series/AttemptButton.tsx", {
+    props: { series: { ...series, is_active: false } },
+    api: { startAttempt: async () => { calls += 1; return attempt; } },
+  });
+  const button = find(view.render(), (node) => node.type === "button");
+  assert.equal(button.props.disabled, true);
+  button.props.onClick();
+  assert.match(view.html(), /This test is inactive and cannot be attempted/);
+  assert.doesNotMatch(view.html(), /role="dialog"/);
+  assert.equal(calls, 0);
+});
+
+test("an open confirmation cannot start or resume a test after the record becomes inactive", () => {
+  let calls = 0;
+  const props = { series };
+  const view = harness("../src/components/test-series/AttemptButton.tsx", {
+    props,
+    api: { startAttempt: async () => { calls += 1; return attempt; } },
+  });
+  find(view.render(), (node) => node.type === "button").props.onClick();
+  props.series = { ...series, is_active: false };
+  const confirm = find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test");
+  assert.equal(confirm.props.disabled, true);
+  confirm.props.onClick();
+  assert.equal(calls, 0);
+  assert.deepEqual(view.navigations, []);
+});
+
+test("students can view an inactive published test overview while drafts remain hidden", async () => {
+  for (const published of [true, false]) {
+    const view = harness("../src/components/test-series/StudentTests.tsx", {
+      exportName: "StudentTestOverview",
+      props: { id: 5 },
+      api: { getTestRecord: async () => ({ ...series, is_active: false, is_published: published }) },
+    });
+    await view.settle();
+    const html = view.html();
+    if (published) {
+      assert.match(html, /Published Math/);
+      assert.match(html, />Inactive</);
+      assert.doesNotMatch(html, /not publicly available/);
+    } else {
+      assert.match(html, /not publicly available/);
+      assert.doesNotMatch(html, /Published Math/);
+    }
+  }
+});
+
+test("a direct unfinished-attempt link checks the series status and blocks inactive or unpublished tests", async () => {
+  for (const state of [{ is_active: false }, { is_published: false }]) {
+    let writes = 0;
+    const reads = [];
+    const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+      props: { id: 340 },
+      api: {
+        getTestRecord: async (kind, id) => { reads.push([kind, id]); return { ...series, ...state }; },
+        saveAttemptAnswer: async () => { writes += 1; },
+        submitAttempt: async () => { writes += 1; },
+      },
+    });
+    await view.settle();
+    await view.tick(200);
+    assert.deepEqual(reads, [["series", 5]]);
+    const html = view.html();
+    assert.match(html, /inactive and cannot be attempted|not publicly available/);
+    assert.doesNotMatch(html, /Which are prime|type="checkbox"|Submit test/);
+    assert.match(html, /href="\/student\/test-series"/);
+    assert.equal(writes, 0);
+  }
+});
+
+test("completed attempt results remain readable even when the test is inactive or inaccessible", async () => {
+  let seriesReads = 0;
+  const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+    props: { id: 340 },
+    api: {
+      getAttempt: async () => finished,
+      getTestRecord: async () => { seriesReads += 1; throw Error("Inactive test"); },
+    },
+  });
+  await view.settle();
+  assert.match(view.html(), /-1.00/);
+  assert.equal(seriesReads, 0);
 });
 test("starting from a public test opens the returned attempt ID and repeated clicks cannot start twice", async () => {
   let calls = 0;

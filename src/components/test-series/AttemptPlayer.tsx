@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   attemptFinished,
   createAttemptWriter,
@@ -13,6 +14,7 @@ import {
   saveAttemptAnswer,
   submitAttempt,
 } from "@/services/test-attempt.service";
+import { getTestRecord } from "@/services/test-series.service";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import { ErrorNote, errorText, secondary } from "./TestUI";
 import {
@@ -158,6 +160,20 @@ function Player({ id }: { id: number }) {
       setError("");
       try {
         const value = await getAttempt(id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!userId || value.user.id !== userId)
+          throw new Error("You can only open your own test attempts here.");
+        if (!attemptFinished(value)) {
+          const series = await getTestRecord(
+            "series",
+            value.test_series.id,
+            controller.signal,
+          );
+          if (!series.is_active)
+            throw new Error("This test is inactive and cannot be attempted.");
+          if (!series.is_published)
+            throw new Error("This test is not publicly available.");
+        }
         if (!controller.signal.aborted) apply(value);
       } catch (error) {
         if (!controller.signal.aborted) setError(errorText(error));
@@ -167,7 +183,7 @@ function Player({ id }: { id: number }) {
     }
     void load();
     return () => controller.abort();
-  }, [id, revision, apply]);
+  }, [id, revision, apply, userId]);
 
   useEffect(() => {
     if (finished || anchor.seconds == null || !attempt) return;
@@ -296,6 +312,9 @@ function Player({ id }: { id: number }) {
         >
           Try again
         </button>
+        <Link href="/student/test-series" className={`${secondary} ml-2`}>
+          All tests
+        </Link>
       </div>
     );
   const question =

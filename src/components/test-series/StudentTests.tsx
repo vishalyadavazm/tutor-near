@@ -7,6 +7,7 @@ import {
   card,
   ErrorNote,
   errorText,
+  Flag,
   input,
   Pagination,
   primary,
@@ -35,7 +36,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
     {
       page,
       per_page: preview ? 3 : 10,
-      filter: ["is_published:eq:true", "is_active:eq:true", query]
+      filter: ["is_published:eq:true", query]
         .filter(Boolean)
         .join(","),
     },
@@ -46,9 +47,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
   ) : (
     <h1 className="text-2xl font-bold text-brand-navy">Test series</h1>
   );
-  const available = list.data.filter(
-    (series) => series.is_active && series.is_published,
-  );
+  const published = list.data.filter((series) => series.is_published);
   return (
     <section
       aria-label="Published test series"
@@ -126,16 +125,19 @@ function Catalog({ preview = false }: { preview?: boolean }) {
       ) : (
         !list.error && (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {!available.length && (
+            {!published.length && (
               <p className="py-5 text-sm text-gray-500">
                 No published tests available.
               </p>
             )}
-            {available.map((series) => (
+            {published.map((series) => (
               <article key={series.id} className={`${card} flex flex-col`}>
-                <p className="text-xs font-medium text-brand-orange">
-                  {series.category?.name}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-brand-orange">
+                    {series.category?.name}
+                  </p>
+                  {!series.is_active && <Flag>Inactive</Flag>}
+                </div>
                 <h3 className="mt-2 text-base font-semibold text-brand-navy">
                   {series.name}
                 </h3>
@@ -226,7 +228,7 @@ function Overview({ id }: { id: number }) {
       setError("");
       try {
         const value = await getTestRecord("series", id, controller.signal);
-        if (!value.is_active || !value.is_published)
+        if (!value.is_published)
           throw new Error("This test is not publicly available.");
         if (!controller.signal.aborted) setSeries(value);
       } catch (error) {
@@ -254,7 +256,10 @@ function Overview({ id }: { id: number }) {
       {!error &&
         (series ? (
           <section className={`${card} mt-5`}>
-            <p className="text-sm text-brand-orange">{series.category.name}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-brand-orange">{series.category.name}</p>
+              {!series.is_active && <Flag>Inactive</Flag>}
+            </div>
             <h1 className="mt-3 text-2xl font-bold text-brand-navy">
               {series.name}
             </h1>

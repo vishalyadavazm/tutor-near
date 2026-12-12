@@ -21,7 +21,7 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
   const eligible =
     series.is_published && series.is_active && series.question_count > 0;
   async function start() {
-    if (lock.current || !allowed || !eligible) return;
+    if (lock.current || !allowed || !eligible || !access.account?.id) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -47,12 +47,18 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
         className={primary}
         disabled={!allowed || !eligible || !access.account?.id}
         onClick={() => {
+          if (!allowed || !eligible || !access.account?.id) return;
           setError("");
           setConfirm(true);
         }}
       >
         Attempt test
       </button>
+      {!series.is_active && (
+        <p className="mt-2 text-xs text-gray-500">
+          This test is inactive and cannot be attempted.
+        </p>
+      )}
       {!allowed && (
         <p className="mt-2 text-xs text-gray-500">
           Ask your administrator to enable test attempt create, read and update
@@ -99,7 +105,7 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
             </button>
             <button
               type="button"
-              disabled={busy || !allowed}
+              disabled={busy || !allowed || !eligible || !access.account?.id}
               className={primary}
               onClick={() => void start()}
             >

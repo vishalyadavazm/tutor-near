@@ -110,7 +110,7 @@ npm run start
 | `/test-series/[id]` | Authenticated with module read access | View questions and manage your own test |
 | `/test-series/mine` | Teacher with test series read access | Search and manage only the teacher's own tests |
 | `/test-series/categories` | Authenticated with category access | View or manage test categories |
-| `/student/test-series` | Student/parent with test series read access | Browse active, published tests |
+| `/student/test-series` | Student/parent with test series read access | Browse published tests, including inactive tests |
 | `/student/test-series/attempts` | Student/parent with attempt read access | View own attempts and results |
 | `/student/test-series/attempts/[id]` | Student/parent with attempt read access | Resume a test or review the result |
 
@@ -135,7 +135,7 @@ Teachers with test series read access also have **Browse all tests** in their da
 
 Navigation and actions follow `/permission/me`, with ETag revalidation on focus and every 30 seconds while the page is visible. Backend permission updates can take about 5 seconds to propagate. The backend enforces permissions and ownership; non-admin users can modify only their own tests. Answer keys are shown only to Admin and the creator, and hidden in preview mode.
 
-Students and parents see a Test Series section on their profile and an entry on their tutor-browsing page. Their catalog filters on `is_published:eq:true,is_active:eq:true` and does not expose teacher management controls. Enable `test_series.read` and `test_attempt.create`, `read`, and `update` for the student workflow. The current API grants these by default; Admin can revoke them.
+Students and parents see a Test Series section on their profile and an entry on their tutor-browsing page. Their catalog filters on `is_published:eq:true` and does not expose teacher management controls. Inactive published tests remain visible with an Inactive label and a disabled attempt button. Opening an unfinished attempt checks the current series status before displaying the exam; completed results remain accessible. Enable `test_series.read` and `test_attempt.create`, `read`, and `update` for the student workflow. The current API grants these by default; Admin can revoke them.
 
 The [Test Attempts API](https://uat-backend.thepolyvalent.in/apidoc#test-attempts) permits one attempt per user per test. Starting resumes an existing attempt; a finished attempt opens its result. Answers save per question, empty selections clear an answer, and failed saves stay visible with retry/discard controls. The timer uses server `remaining_seconds`, corrects after saves, and submits on expiry after the active answer request completes. All marks, counts, ranks and explanations come from the server. In-progress attempts never show correct answers or explanations. My Attempts requests only the current user's records using the user ID from `/permission/me`.
 
