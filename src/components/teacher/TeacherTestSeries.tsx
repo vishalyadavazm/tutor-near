@@ -9,8 +9,10 @@ import { primary, secondary } from "@/components/test-series/TestUI";
 
 export default function TeacherTestSeries({
   className = "",
+  compact = false,
 }: {
   className?: string;
+  compact?: boolean;
 }) {
   const access = usePermissions();
   const [creating, setCreating] = useState(false);
@@ -19,47 +21,65 @@ export default function TeacherTestSeries({
     access.loading ||
     access.error ||
     access.account?.profile_type?.trim().toLowerCase() !== "teacher" ||
-    !access.can("test_series", "create")
+    (!access.can("test_series", "create") && !access.can("test_series", "read"))
   )
     return null;
 
   const canRead = access.can("test_series", "read");
+  const canCreate = access.can("test_series", "create");
   return (
     <section
-      aria-label="Create teacher test series"
-      className={`rounded-2xl border border-gray-100 bg-white p-5 ${className}`}
+      aria-label="Teacher test series"
+      className={`rounded-2xl border border-gray-200 bg-white p-5 ${className}`}
     >
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div
+        className={
+          compact
+            ? "flex flex-col gap-4"
+            : "flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        }
+      >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-brand-orange">
             <FiBookOpen className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <h2 className="text-sm font-semibold text-brand-navy">
-              Test series
+              My test series
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              Create practice tests with questions and answer keys.
+              {canCreate
+                ? "Manage your own tests or explore published tests from other teachers."
+                : "View your own tests and explore published tests from other teachers."}
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div
+          className={`flex shrink-0 flex-wrap gap-2 ${compact ? "flex-col" : ""}`}
+        >
           {canRead && (
             <Link href="/test-series" className={secondary}>
-              View test series
+              Browse all tests
             </Link>
           )}
-          <button
-            type="button"
-            className={primary}
-            onClick={() => {
-              setCreated(false);
-              setCreating(true);
-            }}
-          >
-            <FiPlus className="h-4 w-4" aria-hidden="true" />
-            Create test series
-          </button>
+          {canRead && (
+            <Link href="/test-series/mine" className={secondary}>
+              My test series
+            </Link>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              className={primary}
+              onClick={() => {
+                setCreated(false);
+                setCreating(true);
+              }}
+            >
+              <FiPlus className="h-4 w-4" aria-hidden="true" />
+              Create test series
+            </button>
+          )}
         </div>
       </div>
       {created && (
@@ -71,10 +91,10 @@ export default function TeacherTestSeries({
             <>
               Draft created.{" "}
               <Link
-                href="/test-series"
+                href="/test-series/mine"
                 className="font-semibold text-brand-orange hover:underline"
               >
-                Open Test Series
+                Open my test series
               </Link>{" "}
               to add questions and publish when ready.
             </>

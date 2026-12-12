@@ -5,6 +5,23 @@ export interface PageMetadata {
   totalRecords: number | null;
 }
 
+export function pageNumbers(
+  page: number,
+  pages: number | null,
+): (number | "gap-start" | "gap-end")[] {
+  if (pages === null || !Number.isSafeInteger(pages) || pages < 1) return [];
+  const current = Math.min(
+    pages,
+    Math.max(1, Number.isSafeInteger(page) ? page : 1),
+  );
+  const range = (start: number, end: number) =>
+    Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  if (pages <= 7) return range(1, pages);
+  if (current <= 4) return [...range(1, 5), "gap-end", pages];
+  if (current >= pages - 3) return [1, "gap-start", ...range(pages - 4, pages)];
+  return [1, "gap-start", current - 1, current, current + 1, "gap-end", pages];
+}
+
 export function pageSummary(
   { page, perPage, totalRecords, moreRecords }: PageMetadata,
   count?: number,

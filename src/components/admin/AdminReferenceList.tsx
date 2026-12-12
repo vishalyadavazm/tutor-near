@@ -1,6 +1,7 @@
 "use client";
 
 import BackLink from "@/components/common/BackLink";
+import ListPagination from "@/components/common/ListPagination";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AiOutlineBook,
@@ -61,9 +62,6 @@ export default function AdminReferenceList({ type }: Props) {
   const recordLabel = isCourses ? "Course" : isTeachingModes ? "Teaching mode" : "Qualification";
   const role = useSyncExternalStore(subscribeToRoleChanges, getRole, () => null);
   const canAdd = role === "admin";
-  const totalPages = totalRecords === null ? null : Math.max(1, Math.ceil(totalRecords / perPage));
-  const firstRecord = records.length ? (page - 1) * perPage + 1 : 0;
-  const lastRecord = records.length ? firstRecord + records.length - 1 : 0;
   const paginationDisabled = loading || submitting || deletingId !== null || showCreateForm || pendingDelete !== null;
 
   useEffect(() => {
@@ -538,26 +536,12 @@ export default function AdminReferenceList({ type }: Props) {
             </ul>
           )}
           {!error && (
-            <nav aria-label={`${title} pages`} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p role="status" className="text-gray-500">
-                {loading ? "Loading…" : `Showing ${firstRecord}–${lastRecord}${totalRecords === null ? "" : ` of ${totalRecords}`} entries`}
-              </p>
-              <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <button
-                  type="button"
-                  disabled={paginationDisabled || page <= 1}
-                  onClick={() => { setSubmitError(""); setPage((current) => current - 1); }}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >Previous</button>
-                <span className="whitespace-nowrap text-gray-600">Page {page}{totalPages !== null && ` of ${totalPages}`}</span>
-                <button
-                  type="button"
-                  disabled={paginationDisabled || (totalPages === null ? !moreRecords : page >= totalPages)}
-                  onClick={() => { setSubmitError(""); setPage((current) => current + 1); }}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >Next</button>
-              </div>
-            </nav>
+            <ListPagination
+              page={page} perPage={perPage} totalRecords={totalRecords} moreRecords={moreRecords}
+              count={records.length} busy={loading} disabled={paginationDisabled}
+              onPage={(nextPage) => { setSubmitError(""); setPage(nextPage); }}
+              label={`${title} pages`} className="border-t border-gray-100 px-5 py-4"
+            />
           )}
         </section>
       </div>

@@ -107,6 +107,7 @@ npm run start
 | `/admin/test-series/[id]` | Admin/staff with module read access | Preview, edit and publish a test |
 | `/test-series` | Authenticated with module access | Browse tests or create drafts |
 | `/test-series/[id]` | Authenticated with module read access | View questions and manage your own test |
+| `/test-series/mine` | Teacher with test series read access | Search and manage only the teacher's own tests |
 | `/test-series/categories` | Authenticated with category access | View or manage test categories |
 | `/student/test-series` | Student/parent with test series read access | Browse active, published tests |
 | `/student/test-series/attempts` | Student/parent with attempt read access | View own attempts and results |
@@ -125,7 +126,11 @@ Sign in with an account for the selected backend. In **Admin dashboard → Permi
 
 Create an active category, create a draft test, add questions, preview it, then publish. Lists use backend search and pagination with 10 records per page. Questions support one or multiple correct answers, marks, negative marks, explanations, and JPG/PNG images up to 2 MB on questions and options. Editing options preserves saved option IDs and images; omitted saved options are deleted by the API.
 
-Teachers with `test_series.create` see **Create test series** on their dashboard and profile. It opens the draft form in a popup so their unsaved profile edits remain in place. Category selection requires `test_category.read`; opening saved drafts requires `test_series.read`. Teacher ownership uses the user ID from `/permission/me` when available, with email matching for older responses.
+Teachers with `test_series.create` see **Create test series** on their dashboard and profile. It opens the draft form in a popup so their unsaved profile edits remain in place. Category selection requires `test_category.read`; opening saved drafts requires `test_series.read`. **My test series** is available in the teacher dashboard, profile navigation and test navigation when read access is enabled. It opens `/test-series/mine`, which sends `created_by:eq:<user ID from /permission/me>` alongside search, category and publication filters. A missing account ID prevents this list from loading without an owner filter. Read-only teachers can open their own list; creation remains a separate permission. Teacher ownership uses the user ID from `/permission/me` when available, with email matching for older responses.
+
+The teacher dashboard uses a compact profile summary, current verification and availability, one detailed completion section, and actual courses, teaching modes and experience. Profile data uses `/mentor/profile`, including the basic user response before a profile exists. The completion action changes to Update profile at 100%; completed checklist entries are not struck through. Dashboard and profile navigation use the same My test series destination.
+
+Teachers with test series read access also have **Browse all tests** in their dashboard navigation and the test-series panel on their dashboard and profile. It opens `/test-series`, which includes other creators' published, active tests as permitted by the backend. The owner filter applies only to My test series. Editing, deletion and answer keys stay restricted to the creator or Admin.
 
 Navigation and actions follow `/permission/me`, with ETag revalidation on focus and every 30 seconds while the page is visible. Backend permission updates can take about 5 seconds to propagate. The backend enforces permissions and ownership; non-admin users can modify only their own tests. Answer keys are shown only to Admin and the creator, and hidden in preview mode.
 
@@ -197,6 +202,8 @@ src/
 The mentor directory sends paginated API filters using the API's filter syntax. The client debounces text changes and cancels superseded requests.
 
 List screens use `info.total_records` from the filtered API response for total counts, `Page X of Y`, and `Showing X–Y of Z` summaries. This covers tutors, teacher verification, staff, reference lists, enquiries, statuses, history, comments, test series, questions, attempts and leaderboards. Each screen retains its existing page size; accumulated post lists show the loaded range against the backend total. A missing total falls back to `more_records` without inventing a count, and zero remains a valid total.
+
+Pagination includes clickable page numbers, an orange current-page indicator, ellipses for long lists, and a **Go to page** field for direct jumps. Jumps are bounded by the backend total and disabled while loading or editing. Each jump requests only the selected page. When a total is unavailable, Previous/Next navigation remains available without inventing page numbers.
 
 ## Development Notes
 

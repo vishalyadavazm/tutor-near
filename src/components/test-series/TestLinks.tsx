@@ -4,6 +4,54 @@ import Link from "next/link";
 import { FiBookOpen, FiGrid, FiLock, FiArrowRight } from "react-icons/fi";
 import { PermissionError, usePermissions } from "./PermissionsProvider";
 
+export function MyTestSeriesLink({ sidebar = false }: { sidebar?: boolean }) {
+  const access = usePermissions();
+  if (
+    access.account?.profile_type?.trim().toLowerCase() !== "teacher" ||
+    !access.can("test_series", "read")
+  )
+    return null;
+  return (
+    <Link
+      href="/test-series/mine"
+      className={
+        sidebar
+          ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-orange-50 hover:text-brand-orange"
+          : "inline-flex items-center gap-2 rounded-lg border border-orange-100 bg-orange-50 px-3 py-2 text-xs font-semibold text-brand-orange hover:bg-orange-100"
+      }
+    >
+      <FiBookOpen className="h-4 w-4" aria-hidden="true" />
+      My test series
+    </Link>
+  );
+}
+
+export function BrowseTestSeriesLink({
+  sidebar = false,
+}: {
+  sidebar?: boolean;
+}) {
+  const access = usePermissions();
+  if (
+    access.account?.profile_type?.trim().toLowerCase() !== "teacher" ||
+    !access.can("test_series", "read")
+  )
+    return null;
+  return (
+    <Link
+      href="/test-series"
+      className={
+        sidebar
+          ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-orange-50 hover:text-brand-orange"
+          : "inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 hover:border-orange-200 hover:text-brand-orange"
+      }
+    >
+      <FiGrid className="h-4 w-4" aria-hidden="true" />
+      Browse all tests
+    </Link>
+  );
+}
+
 export function TestSeriesLink({ dashboard = false }: { dashboard?: boolean }) {
   const access = usePermissions();
   const student = ["student", "parent"].includes(

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/common/BackLink";
 import TeacherTestSeries from "./TeacherTestSeries";
+import { MyTestSeriesLink } from "@/components/test-series/TestLinks";
 import {
   AiOutlineUser,
   AiOutlineCamera,
@@ -519,7 +520,7 @@ export default function TeacherProfile() {
 
       {/* ── Topbar ── */}
       <nav className="bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="max-w-[1400px] mx-auto px-5 h-16 flex items-center gap-4">
+        <div className="max-w-[1400px] mx-auto px-5 min-h-16 py-3 flex flex-wrap items-center gap-3">
           <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
             <div
               className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
@@ -538,7 +539,8 @@ export default function TeacherProfile() {
           <div className="flex-1" />
 
           {/* Right */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <MyTestSeriesLink />
             <button
               onClick={handleSave}
               disabled={saving}
@@ -580,9 +582,9 @@ export default function TeacherProfile() {
 
         {/* Page heading */}
         <div className="mb-6">
-          <h1 className="text-xl font-bold" style={{ color: NAVY }}>My Profile</h1>
+          <h1 className="text-2xl font-bold" style={{ color: NAVY }}>My profile</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            This is how students and parents will find you on TutorNear
+            Keep your teaching information and profile details up to date.
           </p>
         </div>
 
@@ -1048,7 +1050,7 @@ export default function TeacherProfile() {
                 <div className="text-xs text-center text-gray-500 mt-1">
                   {pct < 100
                     ? `${completionItems.filter((i) => !i.done).length} sections remaining`
-                    : "Profile complete! 🎉"}
+                    : "Your profile is complete"}
                 </div>
               </div>
 
@@ -1061,11 +1063,7 @@ export default function TeacherProfile() {
                     ) : (
                       <div className="w-4 h-4 rounded-full border-2 border-gray-200 shrink-0" />
                     )}
-                    <span
-                      className={`text-xs flex-1 ${
-                        item.done ? "text-green-700 line-through" : "text-gray-600"
-                      }`}
-                    >
+                    <span className="text-xs flex-1 text-gray-600">
                       {item.label}
                     </span>
                   </div>

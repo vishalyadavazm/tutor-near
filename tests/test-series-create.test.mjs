@@ -295,6 +295,7 @@ test("the teacher profile create action follows create permission independently 
   let tree = view.tree();
   const create = find(tree, (node) => node.type === "button");
   assert.ok(create);
+  assert.ok(find(tree, (node) => node.props?.href === "/test-series/mine"));
   assert.ok(find(tree, (node) => node.props?.href === "/test-series"));
   create.props.onClick();
   assert.ok(find(view.tree(), (node) => node.type === "series-form"));
@@ -306,6 +307,10 @@ test("the teacher profile create action follows create permission independently 
   tree = view.tree();
   assert.ok(find(tree, (node) => node.type === "button"));
   assert.equal(
+    find(tree, (node) => node.props?.href === "/test-series/mine"),
+    null,
+  );
+  assert.equal(
     find(tree, (node) => node.props?.href === "/test-series"),
     null,
   );
@@ -314,7 +319,14 @@ test("the teacher profile create action follows create permission independently 
     ...teacherCreator,
     permissions: { test_series: { read: true, create: false } },
   });
-  assert.equal(view.tree(), null);
+  assert.equal(
+    find(view.tree(), (node) => node.type === "button"),
+    null,
+  );
+  assert.ok(
+    find(view.tree(), (node) => node.props?.href === "/test-series/mine"),
+  );
+  assert.ok(find(view.tree(), (node) => node.props?.href === "/test-series"));
   view.account({ ...teacherCreator, profile_type: "Student" });
   assert.equal(view.tree(), null);
   view.account(null);
@@ -333,7 +345,7 @@ test("saving from the profile closes the popup and provides a next step without 
     null,
   );
   const status = find(tree, (node) => node.props?.role === "status");
-  assert.ok(find(status, (node) => node.props?.href === "/test-series"));
+  assert.ok(find(status, (node) => node.props?.href === "/test-series/mine"));
 });
 
 test("teachers submit their own draft through the existing API form without creator fields", async () => {
@@ -385,4 +397,193 @@ test("a creator without category read access cannot load or submit categories", 
     preventDefault() {},
   });
   assert.equal(writes, 0);
+});
+
+test("My test series applies the signed-in owner's backend filter and excludes other teachers' published tests", () => {
+  let query;
+  let enabled;
+  const view = harness("../src/components/test-series/SeriesList.tsx", {
+    account: teacherCreator,
+    props: { mineOnly: true },
+    list: (_kind, value, active) => {
+      query = value;
+      enabled = active;
+      return {
+        data: [
+          {
+            id: 20,
+            name: "My draft",
+            category,
+            question_count: 2,
+            created_by: { id: 7, name: "teacher@example.test" },
+            is_published: false,
+          },
+          {
+            id: 21,
+            name: "Another teacher's test",
+            category,
+            question_count: 2,
+            created_by: { id: 99 },
+            is_published: true,
+          },
+        ],
+        info: { page: value.page, more_records: false },
+        loading: false,
+        error: "",
+        refresh() {},
+      };
+    },
+  });
+  const tree = view.tree();
+  assert.equal(enabled, true);
+  assert.equal(query.filter, "created_by:eq:7");
+  assert.ok(
+    find(
+      tree,
+      (node) => node.type === "h2" && node.props.children === "My draft",
+    ),
+  );
+  assert.equal(
+    find(
+      tree,
+      (node) =>
+        node.type === "h2" && node.props.children === "Another teacher's test",
+    ),
+    null,
+  );
+  find(tree, (node) => node.type === "pagination").props.onPage(3);
+  view.tree();
+  assert.equal(query.page, 3);
+  assert.equal(query.filter, "created_by:eq:7");
+});
+
+test("own-test search and publication filters retain ownership after a draft is created", () => {
+  let query;
+  const view = harness("../src/components/test-series/SeriesList.tsx", {
+    account: teacherCreator,
+    props: { mineOnly: true },
+    services: { testFilter: (field, value) => `${field}:contains:${value}` },
+    list: (_kind, value) => {
+      query = value;
+      return {
+        data: [],
+        info: { page: value.page, more_records: false },
+        loading: false,
+        error: "",
+        refresh() {},
+      };
+    },
+  });
+  let tree = view.tree();
+  find(
+    tree,
+    (node) => node.props?.["aria-label"] === "Search tests by name",
+  ).props.onChange({ target: { value: "SSC" } });
+  find(
+    tree,
+    (node) => node.props?.["aria-label"] === "Publication status",
+  ).props.onValueChange("false");
+  find(view.tree(), (node) => node.type === "form").props.onSubmit({
+    preventDefault() {},
+  });
+  view.tree();
+  assert.equal(
+    query.filter,
+    "created_by:eq:7,name:contains:SSC,is_published:eq:false",
+  );
+  tree = view.tree();
+  find(
+    tree,
+    (node) =>
+      node.type === "button" && node.props.children === "Add test series",
+  ).props.onClick();
+  find(view.tree(), (node) => node.type === "series-form").props.onSaved();
+  view.tree();
+  assert.equal(query.filter, "created_by:eq:7");
+  assert.equal(query.page, 1);
+});
+
+test("a missing account ID never triggers an unfiltered My test series request", () => {
+  let enabled;
+  const view = harness("../src/components/test-series/SeriesList.tsx", {
+    account: { ...teacherCreator, id: undefined },
+    props: { mineOnly: true },
+    list: (_kind, _query, active) => {
+      enabled = active;
+      return {
+        data: [],
+        info: { page: 1, more_records: false },
+        loading: false,
+        error: "",
+        refresh() {},
+      };
+    },
+  });
+  const tree = view.tree();
+  assert.equal(enabled, false);
+  assert.ok(
+    find(
+      tree,
+      (node) =>
+        node.type === "error-note" &&
+        node.props.message.includes("Sign in again"),
+    ),
+  );
+});
+
+test("teachers can browse other creators' published tests without receiving edit or delete controls for them", () => {
+  let query;
+  const otherTest = {
+    id: 21,
+    name: "Another teacher's published test",
+    category,
+    question_count: 30,
+    is_published: true,
+    is_active: true,
+    created_by: { id: 99, name: "other@example.test" },
+  };
+  const view = harness("../src/components/test-series/SeriesList.tsx", {
+    account: {
+      ...teacherCreator,
+      permissions: {
+        ...teacherCreator.permissions,
+        test_series: { read: true, create: true, update: true, delete: true },
+      },
+    },
+    list: (_kind, value) => {
+      query = value;
+      return {
+        data: [otherTest],
+        info: { page: value.page, more_records: false },
+        loading: false,
+        error: "",
+        refresh() {},
+      };
+    },
+  });
+  const tree = view.tree();
+  assert.equal(query.filter, undefined);
+  assert.ok(
+    find(
+      tree,
+      (node) => node.type === "h2" && node.props.children === otherTest.name,
+    ),
+  );
+  const card = find(tree, (node) => node.type === "article");
+  assert.ok(find(card, (node) => node.props?.href === "/test-series/21"));
+  assert.equal(
+    find(
+      card,
+      (node) => node.type === "button" && node.props.children === "Edit",
+    ),
+    null,
+  );
+  assert.equal(
+    find(
+      card,
+      (node) => node.type === "button" && node.props.children === "Delete",
+    ),
+    null,
+  );
+  assert.ok(find(tree, (node) => node.props?.href === "/test-series/mine"));
 });

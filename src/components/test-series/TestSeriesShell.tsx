@@ -37,10 +37,25 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
           </Link>
           <Link
             href={student ? "/student/test-series" : "/test-series"}
-            className="text-sm font-semibold text-brand-orange"
+            className={
+              pathname === "/test-series/mine"
+                ? "text-sm font-medium text-gray-600 hover:text-brand-orange"
+                : "text-sm font-semibold text-brand-orange"
+            }
           >
-            Test Series
+            {role === "teacher" ? "Browse all tests" : "Test Series"}
           </Link>
+          {role === "teacher" && access.can("test_series", "read") && (
+            <Link
+              href="/test-series/mine"
+              aria-current={
+                pathname === "/test-series/mine" ? "page" : undefined
+              }
+              className={`text-sm font-medium hover:text-brand-orange ${pathname === "/test-series/mine" ? "text-brand-orange" : "text-gray-600"}`}
+            >
+              My test series
+            </Link>
+          )}
           {!student &&
             (access.can("test_category", "read") ||
               access.can("test_category", "create")) && (

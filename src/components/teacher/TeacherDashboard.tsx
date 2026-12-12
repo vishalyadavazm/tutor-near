@@ -1,535 +1,533 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AiOutlineDashboard,
-  AiOutlineUser,
-  AiOutlineSearch,
-  AiOutlineBell,
-  AiOutlineCheckCircle,
-  AiOutlineCloseCircle,
-  AiOutlineClose,
-} from "react-icons/ai";
-import { BsShieldCheck, BsLightbulb } from "react-icons/bs";
-import { FiChevronRight, FiZap } from "react-icons/fi";
+  FiArrowRight,
+  FiCheck,
+  FiEdit2,
+  FiGrid,
+  FiLogOut,
+  FiMapPin,
+  FiSearch,
+  FiUser,
+} from "react-icons/fi";
+import { BsShieldCheck } from "react-icons/bs";
 import AuthService from "@/services/auth.service";
-import { TestSeriesLink } from "@/components/test-series/TestLinks";
+import {
+  BrowseTestSeriesLink,
+  MyTestSeriesLink,
+} from "@/components/test-series/TestLinks";
 import TeacherTestSeries from "./TeacherTestSeries";
-import mentorService, { MentorProfileRecord } from "@/services/mentor.service";
-import { getInitials } from "@/utils/teacherDisplay";
+import mentorService, {
+  type MentorProfileBasicUser,
+  type MentorProfileRecord,
+} from "@/services/mentor.service";
+import { formatExperience, getInitials } from "@/utils/teacherDisplay";
 
-const NAVY = "#15213D";
-const ORANGE = "#E8621A";
-const ORANGE_BG = "#FFF3EC";
-const ORANGE_BORDER = "#F8C9A8";
-
-/* ─── Profile completion ──────────────────────────────── */
-
-interface ProfileChecklistItem {
-  label: string;
-  done: boolean;
-  tip: string;
-}
-
-function computeProfileCompletion(p: MentorProfileRecord | null): {
-  items: ProfileChecklistItem[];
-  pct: number;
-} {
-  const items: ProfileChecklistItem[] = [
-    { label: "Profile photo", done: !!p?.profile_pic, tip: "Add a photo so students can recognize you" },
-    { label: "Gender & date of birth", done: !!p?.gender && !!p?.date_of_birth, tip: "Required for your profile" },
-    { label: "About & teaching style", done: !!p?.about?.trim(), tip: "Write a short bio about your teaching approach" },
-    { label: "Expertise", done: !!p?.expertise?.trim(), tip: "A short label for what you're known for" },
-    { label: "Courses you teach", done: (p?.courses_can_teach.length ?? 0) > 0, tip: "Add the courses you can teach" },
-    { label: "Years of experience", done: p != null && p.total_expierence_in_years !== null, tip: "Mention your experience to build trust" },
-    { label: "Highest qualification", done: (p?.highest_qualification.length ?? 0) > 0, tip: "Add your education credentials" },
-    { label: "Temporary & permanent address", done: !!p?.temp_address?.trim() && !!p?.permanent_address?.trim(), tip: "Required for your profile" },
-    { label: "City, state & country", done: !!p?.city?.trim() && !!p?.state?.trim() && !!p?.country?.trim(), tip: "Help nearby students find you" },
+function profileChecklist(profile: MentorProfileRecord | null) {
+  return [
+    { label: "Profile photo", done: !!profile?.profile_pic },
+    {
+      label: "Personal details",
+      done: !!profile?.gender && !!profile?.date_of_birth,
+    },
+    { label: "About your teaching", done: !!profile?.about?.trim() },
+    { label: "Expertise", done: !!profile?.expertise?.trim() },
+    { label: "Courses", done: !!profile?.courses_can_teach?.length },
+    {
+      label: "Teaching experience",
+      done: profile?.total_expierence_in_years != null,
+    },
+    { label: "Qualifications", done: !!profile?.highest_qualification?.length },
+    {
+      label: "Address details",
+      done:
+        !!profile?.temp_address?.trim() && !!profile?.permanent_address?.trim(),
+    },
+    {
+      label: "City, state and country",
+      done:
+        !!profile?.city?.trim() &&
+        !!profile?.state?.trim() &&
+        !!profile?.country?.trim(),
+    },
   ];
-  const doneCount = items.filter((i) => i.done).length;
-  const pct = Math.round((doneCount / items.length) * 100);
-  return { items, pct };
 }
 
-const NAV_ITEMS = [
-  { icon: <AiOutlineDashboard className="w-5 h-5" />, label: "Dashboard", href: "/dashboard" },
-  { icon: <AiOutlineUser className="w-5 h-5" />, label: "My Profile", href: "/profile" },
-  { icon: <AiOutlineSearch className="w-5 h-5" />, label: "Browse Teachers", href: "/student" },
-];
-
-/* ─── Sub-components ──────────────────────────────── */
-
-function CircleProgress({ pct }: { pct: number }) {
-  const r = 40;
-  const circ = 2 * Math.PI * r;
-  const dash = circ * (pct / 100);
+function Avatar({
+  name,
+  photo,
+  large = false,
+}: {
+  name: string;
+  photo?: string | null;
+  large?: boolean;
+}) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   return (
-    <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r={r} fill="none" stroke="#F3F4F6" strokeWidth="9" />
-      <circle
-        cx="50"
-        cy="50"
-        r={r}
-        fill="none"
-        stroke={ORANGE}
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${circ}`}
-        style={{ transition: "stroke-dasharray 0.6s ease" }}
-      />
-    </svg>
+    <span
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-brand-navy font-semibold text-white ${large ? "h-20 w-20 text-2xl" : "h-10 w-10 text-sm"}`}
+    >
+      {photo && photo !== failedPhoto ? (
+        <img
+          src={photo}
+          alt=""
+          onError={() => setFailedPhoto(photo)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        getInitials(name)
+      )}
+    </span>
   );
 }
 
-/* ─── Main component ──────────────────────────────── */
-
 export default function TeacherDashboard() {
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [profileExpanded, setProfileExpanded] = useState(true);
-  const [myProfile, setMyProfile] = useState<MentorProfileRecord | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<MentorProfileRecord | null>(null);
+  const [basicUser, setBasicUser] = useState<MentorProfileBasicUser | null>(
+    null,
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-
-    (async () => {
+    async function load() {
+      setLoading(true);
+      setError("");
       try {
-        const profiles = await mentorService.getProfiles();
-        if (!cancelled) setMyProfile(profiles[0] ?? null);
-      } catch (error) {
+        const result = await mentorService.getMyProfile();
         if (!cancelled) {
-          setMyProfile(null);
-          setProfileError(error instanceof Error ? error.message : "Unable to load your teacher profile.");
+          setProfile(result.profile);
+          setBasicUser(result.basicUser);
         }
+      } catch (error) {
+        if (!cancelled)
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load your teacher profile.",
+          );
       } finally {
-        if (!cancelled) setProfileLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    })();
-
+    }
+    void load();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revision]);
 
-  const { items: profileItems, pct: completionPct } = useMemo(
-    () => computeProfileCompletion(myProfile),
-    [myProfile],
-  );
-  const displayName =
-    [myProfile?.user?.first_name, myProfile?.user?.last_name].filter(Boolean).join(" ") ||
-    myProfile?.user?.email ||
+  const user = profile?.user ?? basicUser;
+  const name =
+    [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
+    user?.email ||
     "Teacher";
-  const displayInitials = myProfile ? getInitials(displayName) : "T";
-  const isVerified = myProfile?.is_verified === true;
+  const items = useMemo(() => profileChecklist(profile), [profile]);
+  const completed = items.filter((item) => item.done).length;
+  const percentage = Math.round((completed / items.length) * 100);
+  const remaining = items.filter((item) => !item.done);
+  const location = [profile?.city, profile?.state].filter(Boolean).join(", ");
+  const navigation = [
+    { href: "/dashboard", label: "Dashboard", icon: FiGrid },
+    { href: "/profile", label: "My profile", icon: FiUser },
+    { href: "/teachers", label: "Browse teachers", icon: FiSearch },
+  ];
+  const navStyle =
+    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors";
+  const linkStyle = `${navStyle} text-gray-600 hover:bg-white hover:text-brand-navy`;
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans">
-
-      {/* ── Topbar ── */}
-      <nav className="bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="max-w-[1400px] mx-auto px-5 h-16 flex items-center gap-6">
-
-          {/* Logo */}
-          <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
-            <div
-              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: NAVY }}
+    <div className="min-h-screen bg-[#F5F7FB] text-gray-900">
+      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
+        <nav
+          aria-label="Teacher account"
+          className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6"
+        >
+          <Link
+            href="/dashboard"
+            className="mr-auto flex items-center gap-2.5 text-lg font-bold text-brand-navy"
+          >
+            <span
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-navy text-white"
+              aria-hidden="true"
             >
-              <svg className="w-4.5 h-4.5 text-white" fill="white" viewBox="0 0 24 24">
-                <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3ZM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82Z" />
               </svg>
-            </div>
-            <span className="text-base font-semibold">
-              <span style={{ color: NAVY }}>Tutor</span>
-              <span style={{ color: ORANGE }}>Near</span>
+            </span>
+            <span>
+              Tutor<span className="text-brand-orange">Near</span>
             </span>
           </Link>
-
-          <Link
-            href="/teachers"
-            className="hidden sm:flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
-          >
-            <AiOutlineSearch className="h-4 w-4" />
-            Browse teachers
-          </Link>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-2 ml-auto">
-            <TestSeriesLink />
-            <button className="relative w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors">
-              <AiOutlineBell className="w-4.5 h-4.5" />
-            </button>
-
-            <Link
-              href="/profile"
-              className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-              title="My Profile"
-            >
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
-                style={{ background: NAVY }}
-              >
-                {myProfile?.profile_pic ? (
-                  <img
-                    src={myProfile.profile_pic}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  displayInitials
-                )}
-              </span>
-              <span className="hidden sm:block max-w-40 truncate">{displayName}</span>
-            </Link>
-
-            <button
-              onClick={() => AuthService.logout()}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 border border-gray-200 transition-all"
-            >
-              Logout
-            </button>
+          <div className="hidden sm:block">
+            <MyTestSeriesLink />
           </div>
-        </div>
-      </nav>
+          <Link
+            href="/profile"
+            aria-label="My profile"
+            className="flex items-center gap-2 rounded-lg p-1 hover:bg-gray-50"
+          >
+            <Avatar name={name} photo={profile?.profile_pic} />
+            <span className="hidden max-w-40 truncate text-sm font-medium text-brand-navy md:block">
+              {name}
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => AuthService.logout()}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-red-200 hover:text-red-600"
+          >
+            <FiLogOut className="h-4 w-4" />
+            <span className="hidden sm:inline">Logout</span>
+            <span className="sr-only sm:hidden">Logout</span>
+          </button>
+        </nav>
+      </header>
 
-      {/* ── Page body ── */}
-      <div className="max-w-[1400px] mx-auto px-5 py-6 flex gap-6 items-start">
-
-        {/* ── Left sidebar ── */}
-        <aside className="hidden lg:flex flex-col w-60 shrink-0 sticky top-24 self-start gap-1">
-
-          {/* Profile mini-card */}
-          <div className="bg-white border border-gray-100 rounded-2xl p-4 mb-3 text-center">
-            {myProfile?.profile_pic ? (
-              <img
-                src={myProfile.profile_pic}
-                alt={displayName}
-                className="w-14 h-14 rounded-full object-cover mx-auto mb-2"
-              />
-            ) : (
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold text-white mx-auto mb-2"
-                style={{ background: NAVY }}
-              >
-                {displayInitials}
-              </div>
-            )}
-            <div className="text-sm font-semibold text-gray-900 truncate">{displayName}</div>
-            {!profileLoading && !profileError && (
-              <div className="mt-2 flex items-center justify-center gap-1">
-                {isVerified ? (
-                  <>
-                    <BsShieldCheck className="w-3 h-3 text-green-500" />
-                    <span className="text-xs text-green-600 font-medium">Verified</span>
-                  </>
-                ) : (
-                  <span className="text-xs text-gray-400">Not verified</span>
-                )}
-              </div>
-            )}
-
-            {/* Profile strength mini-bar */}
-            {!profileLoading && !profileError && (
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] text-gray-500">Profile strength</span>
-                  <span className="text-[10px] font-semibold" style={{ color: ORANGE }}>
-                    {completionPct}%
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[224px_minmax(0,1fr)] lg:py-8">
+        <aside
+          aria-label="Teacher navigation"
+          className="hidden self-start lg:sticky lg:top-26 lg:block"
+        >
+          <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-5">
+            <Avatar name={name} photo={profile?.profile_pic} />
+            <p className="mt-3 truncate font-semibold text-brand-navy">
+              {name}
+            </p>
+            <p className="mt-1 truncate text-xs text-gray-500">
+              {profile?.expertise || "Teacher account"}
+            </p>
+            {!loading && !error && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <div className="mb-2 flex justify-between text-xs">
+                  <span className="text-gray-500">Profile complete</span>
+                  <span className="font-semibold text-brand-navy">
+                    {percentage}%
                   </span>
                 </div>
-                <div className="w-full h-1.5 bg-gray-100 rounded-full">
+                <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
                   <div
-                    className="h-1.5 rounded-full transition-all"
-                    style={{ width: `${completionPct}%`, background: ORANGE }}
+                    className="h-full rounded-full bg-brand-orange"
+                    style={{ width: `${percentage}%` }}
                   />
                 </div>
               </div>
             )}
           </div>
-
-          {/* Nav items */}
-          <TestSeriesLink dashboard />
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                item.href === "/dashboard"
-                  ? "text-white"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-              }`}
-              style={item.href === "/dashboard" ? { background: NAVY } : undefined}
-            >
-              {item.icon}
-              {item.label}
+          <nav className="space-y-1">
+            {navigation.slice(0, 2).map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={href === "/dashboard" ? "page" : undefined}
+                className={
+                  href === "/dashboard"
+                    ? `${navStyle} bg-brand-navy text-white`
+                    : linkStyle
+                }
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </Link>
+            ))}
+            <MyTestSeriesLink sidebar />
+            <BrowseTestSeriesLink sidebar />
+            <Link href="/teachers" className={linkStyle}>
+              <FiSearch className="h-4 w-4" />
+              Browse teachers
             </Link>
-          ))}
-
-          <button
-            onClick={() => AuthService.logout()}
-            className="mt-2 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            Logout
-          </button>
+          </nav>
         </aside>
 
-        {/* ── Main content ── */}
-        <main className="flex-1 min-w-0 flex flex-col gap-5">
-
-          {/* Welcome strip */}
-          <div className="flex items-center justify-between">
+        <main className="min-w-0 space-y-5">
+          <nav
+            aria-label="Teacher shortcuts"
+            className="flex flex-wrap gap-2 lg:hidden"
+          >
+            <Link
+              href="/profile"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600"
+            >
+              My profile
+            </Link>
+            <MyTestSeriesLink />
+            <BrowseTestSeriesLink />
+            <Link
+              href="/teachers"
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600"
+            >
+              Browse teachers
+            </Link>
+          </nav>
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold" style={{ color: NAVY }}>
-                Welcome back{myProfile ? `, ${displayName}` : ""}
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-orange">
+                Teacher workspace
+              </p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-brand-navy">
+                {loading ? "Your dashboard" : `Welcome back, ${name}`}
               </h1>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Manage your teacher profile and account
+              <p className="mt-2 text-sm text-gray-500">
+                Manage your teaching profile and practice tests.
               </p>
             </div>
             <Link
-              href="/teachers"
-              className="inline-flex sm:hidden items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition-colors hover:border-orange-200 hover:text-[#E8621A]"
+              href="/profile"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-navy hover:border-orange-200"
             >
-              <AiOutlineSearch className="h-4 w-4" />
-              Browse teachers
+              <FiEdit2 className="h-4 w-4" />
+              Edit profile
             </Link>
           </div>
 
-          <TeacherTestSeries />
-
-          {profileError && (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              Unable to load your teacher profile: {profileError}
-            </div>
-          )}
-
-          {/* ── Profile Completion Section ── */}
-          {!profileError && !bannerDismissed && !profileLoading && completionPct < 100 && (
-            <div
-              className="rounded-2xl border overflow-hidden"
-              style={{ borderColor: ORANGE_BORDER }}
+          {loading ? (
+            <section
+              role="status"
+              aria-label="Loading teacher profile"
+              className="space-y-3 rounded-2xl border border-gray-200 bg-white p-6"
             >
-              {/* Header row */}
-              <div
-                role="button"
-                tabIndex={0}
-                className="w-full flex items-center justify-between px-5 py-4 cursor-pointer"
-                style={{ background: ORANGE_BG }}
-                onClick={() => setProfileExpanded((p) => !p)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setProfileExpanded((p) => !p);
-                  }
-                }}
+              <div className="h-5 w-48 animate-pulse rounded bg-gray-100" />
+              <div className="h-4 w-72 max-w-full animate-pulse rounded bg-gray-100" />
+              <p className="text-sm text-gray-500">
+                Loading your teacher profile…
+              </p>
+            </section>
+          ) : error ? (
+            <section
+              role="alert"
+              className="rounded-2xl border border-red-100 bg-red-50 p-5 text-sm text-red-700"
+            >
+              <p>{error}</p>
+              <button
+                type="button"
+                className="mt-3 font-semibold underline"
+                onClick={() => setRevision((value) => value + 1)}
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: ORANGE }}
-                  >
-                    <FiZap className="w-4.5 h-4.5 text-white" />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-sm font-semibold" style={{ color: NAVY }}>
-                      {myProfile ? `Complete your profile — ${completionPct}% done` : "Create your teacher profile"}
+                Try again
+              </button>
+            </section>
+          ) : (
+            <>
+              <section
+                aria-label="Teacher profile summary"
+                className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6"
+              >
+                <div className="flex flex-wrap items-start gap-4">
+                  <Avatar name={name} photo={profile?.profile_pic} large />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg font-semibold text-brand-navy">
+                        {name}
+                      </h2>
+                      {profile && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${profile.is_verified ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}
+                        >
+                          <BsShieldCheck className="h-3.5 w-3.5" />
+                          {profile.is_verified ? "Verified" : "Not verified"}
+                        </span>
+                      )}
                     </div>
-                    <div className="text-xs text-gray-500 mt-0.5">
-                      Help students learn about your teaching experience and expertise
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="w-24 h-2 bg-orange-100 rounded-full hidden sm:block">
-                    <div
-                      className="h-2 rounded-full"
-                      style={{ width: `${completionPct}%`, background: ORANGE }}
-                    />
-                  </div>
-                  <span className="text-xs font-semibold" style={{ color: ORANGE }}>
-                    {completionPct}%
-                  </span>
-                  <button
-                    className="ml-1 text-gray-400 hover:text-gray-600 p-1 rounded"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setBannerDismissed(true);
-                    }}
-                  >
-                    <AiOutlineClose className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Checklist */}
-              {profileExpanded && (
-                <div className="bg-white px-5 py-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
-                    {profileItems.map((item) => (
-                      <div
-                        key={item.label}
-                        className={`flex items-start gap-3 p-3 rounded-xl border transition-all ${
-                          item.done
-                            ? "bg-green-50 border-green-100"
-                            : "bg-gray-50 border-gray-100 hover:border-orange-200 cursor-pointer"
-                        }`}
-                      >
-                        <div className="shrink-0 mt-0.5">
-                          {item.done ? (
-                            <AiOutlineCheckCircle className="w-4.5 h-4.5 text-green-500" />
-                          ) : (
-                            <AiOutlineCloseCircle className="w-4.5 h-4.5 text-gray-300" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={`text-xs font-semibold ${
-                              item.done ? "text-green-700" : "text-gray-700"
-                            }`}
-                          >
-                            {item.label}
-                          </div>
-                          {!item.done && item.tip && (
-                            <div className="text-[11px] text-gray-400 mt-0.5 leading-relaxed">
-                              {item.tip}
-                            </div>
-                          )}
-                        </div>
-                        {!item.done && (
-                          <Link
-                            href="/profile"
-                            className="text-[11px] font-semibold shrink-0 px-2 py-1 rounded-lg transition-all hover:opacity-80"
-                            style={{ color: ORANGE, background: ORANGE_BG }}
-                          >
-                            Add →
-                          </Link>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <Link
-                    href="/profile"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:opacity-90"
-                    style={{ background: ORANGE }}
-                  >
-                    <AiOutlineUser className="w-4 h-4" />
-                    Complete My Profile
-                    <FiChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Profile strength / tips ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-            {/* Profile Strength widget */}
-            {!profileError && !profileLoading && (
-              <div className="bg-white border border-gray-100 rounded-2xl p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <div
-                    className="w-7 h-7 rounded-lg flex items-center justify-center"
-                    style={{ background: ORANGE_BG }}
-                  >
-                    <FiZap className="w-3.5 h-3.5" style={{ color: ORANGE }} />
-                  </div>
-                  <h3 className="text-sm font-semibold" style={{ color: NAVY }}>
-                    Profile Strength
-                  </h3>
-                </div>
-
-                {/* Circular progress */}
-                <div className="flex flex-col items-center mb-4">
-                  <div className="relative">
-                    <CircleProgress pct={completionPct} />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-xl font-bold" style={{ color: NAVY }}>
-                        {completionPct}%
-                      </span>
-                      <span className="text-[10px] text-gray-400">complete</span>
-                    </div>
-                  </div>
-                  <div className="text-xs text-center text-gray-500 mt-2">
-                    {completionPct === 100 ? (
-                      "Your profile is complete! 🎉"
-                    ) : (
-                      <>Add <span className="font-semibold text-gray-700">{profileItems.filter((i) => !i.done).length} more sections</span> to reach 100%</>
+                    <p className="mt-1 text-sm text-gray-600">
+                      {profile?.expertise ||
+                        "Complete your profile to introduce yourself to students."}
+                    </p>
+                    {location && (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+                        <FiMapPin className="h-3.5 w-3.5" />
+                        {location}
+                      </p>
                     )}
                   </div>
-                </div>
-
-                {/* Checklist */}
-                <div className="flex flex-col gap-1.5">
-                  {profileItems.map((item) => (
-                    <div key={item.label} className="flex items-center gap-2.5">
-                      {item.done ? (
-                        <AiOutlineCheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                      ) : (
-                        <div className="w-4 h-4 rounded-full border-2 border-gray-200 shrink-0" />
-                      )}
+                  {profile && (
+                    <span
+                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ${profile.is_available === false ? "bg-gray-100 text-gray-600" : "bg-green-50 text-green-700"}`}
+                    >
                       <span
-                        className={`text-xs flex-1 ${
-                          item.done ? "text-green-700 line-through" : "text-gray-600"
-                        }`}
+                        className={`h-1.5 w-1.5 rounded-full ${profile.is_available === false ? "bg-gray-400" : "bg-green-500"}`}
+                      />
+                      {profile.is_available === false
+                        ? "Currently unavailable"
+                        : "Available to teach"}
+                    </span>
+                  )}
+                </div>
+                {profile?.about && (
+                  <p className="mt-4 line-clamp-3 border-t border-gray-100 pt-4 text-sm leading-6 text-gray-500">
+                    {profile.about}
+                  </p>
+                )}
+              </section>
+            </>
+          )}
+
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,1fr)]">
+            <div className="space-y-5">
+              {!loading && !error && (
+                <section
+                  aria-labelledby="profile-completion-title"
+                  className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2
+                        id="profile-completion-title"
+                        className="font-semibold text-brand-navy"
                       >
-                        {item.label}
-                      </span>
-                      {!item.done && (
-                        <Link
-                          href="/profile"
-                          className="text-[10px] font-medium shrink-0 transition-colors hover:underline"
-                          style={{ color: ORANGE }}
+                        {percentage === 100
+                          ? "Your profile is complete"
+                          : "Complete your profile"}
+                      </h2>
+                      <p className="mt-1 text-sm text-gray-500">
+                        {completed} of {items.length} sections complete
+                      </p>
+                    </div>
+                    <span className="text-lg font-semibold text-brand-navy">
+                      {percentage}%
+                    </span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label="Profile completion"
+                    aria-valuenow={percentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="my-4 h-2 overflow-hidden rounded-full bg-gray-100"
+                  >
+                    <div
+                      className="h-full rounded-full bg-brand-orange"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                  {remaining.length > 0 ? (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {remaining.map((item) => (
+                        <li key={item.label}>
+                          <Link
+                            href="/profile"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 px-3 py-2.5 text-xs text-gray-600 hover:border-orange-200 hover:text-brand-orange"
+                          >
+                            {item.label}
+                            <FiArrowRight className="h-3.5 w-3.5 shrink-0" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="flex items-start gap-2 text-sm leading-6 text-gray-500">
+                      <FiCheck className="mt-1 h-4 w-4 shrink-0 text-green-600" />
+                      Your teaching details are ready. Keep them current so
+                      students can find the right fit.
+                    </p>
+                  )}
+                  <details className="mt-4 border-t border-gray-100 pt-4">
+                    <summary className="cursor-pointer text-xs font-medium text-gray-500">
+                      View profile checklist
+                    </summary>
+                    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {items.map((item) => (
+                        <li
+                          key={item.label}
+                          className="flex items-center gap-2 text-xs text-gray-600"
                         >
-                          Add
-                        </Link>
+                          <FiCheck
+                            className={`h-3.5 w-3.5 shrink-0 ${item.done ? "text-green-600" : "text-gray-300"}`}
+                          />
+                          {item.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                  <Link
+                    href="/profile"
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-orange hover:underline"
+                  >
+                    {percentage === 100
+                      ? "Update profile"
+                      : "Continue profile setup"}
+                    <FiArrowRight className="h-4 w-4" />
+                  </Link>
+                </section>
+              )}
+
+              {!loading && !error && profile && (
+                <section
+                  aria-labelledby="teaching-details-title"
+                  className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6"
+                >
+                  <h2
+                    id="teaching-details-title"
+                    className="font-semibold text-brand-navy"
+                  >
+                    Teaching details
+                  </h2>
+                  <dl className="mt-4 grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs text-gray-500">Experience</dt>
+                      <dd className="mt-1 text-sm font-medium text-brand-navy">
+                        {formatExperience(profile.total_expierence_in_years)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Teaching modes</dt>
+                      <dd className="mt-1 text-sm font-medium text-brand-navy">
+                        {profile.teaching_modes
+                          ?.map((mode) => mode.name)
+                          .join(", ") || "Not added"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <p className="mb-2 text-xs text-gray-500">
+                      Courses you teach
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {profile.courses_can_teach.length ? (
+                        profile.courses_can_teach.map((course) => (
+                          <span
+                            key={course.id}
+                            className="rounded-lg bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600"
+                          >
+                            {course.name}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-sm text-gray-500">
+                          No courses added yet.
+                        </span>
                       )}
                     </div>
-                  ))}
-                </div>
-
+                  </div>
+                </section>
+              )}
+            </div>
+            <div className="space-y-5">
+              <TeacherTestSeries compact />
+              <section className="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 className="font-semibold text-brand-navy">
+                  Keep your profile current
+                </h2>
+                <ul className="mt-3 space-y-3 text-sm leading-6 text-gray-500">
+                  <li>
+                    Check that your courses and teaching modes reflect what you
+                    offer.
+                  </li>
+                  <li>
+                    Update your availability whenever your schedule changes.
+                  </li>
+                </ul>
                 <Link
                   href="/profile"
-                  className="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold text-center block text-white transition-all hover:opacity-90"
-                  style={{ background: ORANGE }}
+                  className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-brand-orange hover:underline"
                 >
-                  Complete Profile
+                  Manage profile
+                  <FiArrowRight className="h-3.5 w-3.5" />
                 </Link>
-              </div>
-            )}
-
-          {/* Tips card */}
-          <div
-            className="rounded-2xl p-5 border"
-            style={{ background: NAVY, borderColor: NAVY }}
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <BsLightbulb className="w-4 h-4 text-amber-400" />
-              <span className="text-sm font-semibold text-white">Quick Tips</span>
+              </section>
             </div>
-            <div className="flex flex-col gap-2.5">
-              {[
-                "Reply promptly to student inquiries",
-                "Add a profile photo so students can recognize you",
-                "Keep your teaching subjects and profile details up to date",
-              ].map((tip, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span
-                    className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 mt-0.5"
-                    style={{ background: ORANGE, color: "white" }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="text-xs text-gray-300 leading-relaxed">{tip}</span>
-                </div>
-              ))}
-            </div>
-          </div>
           </div>
         </main>
       </div>

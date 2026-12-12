@@ -31,7 +31,13 @@ import {
 import SeriesForm from "./SeriesForm";
 import StudentTests from "./StudentTests";
 
-function Tests({ basePath }: { basePath: string }) {
+function Tests({
+  basePath,
+  mineOnly = false,
+}: {
+  basePath: string;
+  mineOnly?: boolean;
+}) {
   const access = usePermissions();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -44,12 +50,17 @@ function Tests({ basePath }: { basePath: string }) {
   const [categoryRevision, setCategoryRevision] = useState(0);
   const [editing, setEditing] = useState<TestSeries | "new" | null>(null);
   const [deleting, setDeleting] = useState<TestSeries | null>(null);
+  const ownerId = access.account?.id;
+  const teacher =
+    access.account?.profile_type?.trim().toLowerCase() === "teacher";
+  const ownerKnown = Number.isSafeInteger(ownerId) && (ownerId ?? 0) > 0;
   const list = useTestList(
     "series",
     {
       page,
       filter:
         [
+          mineOnly && ownerKnown ? `created_by:eq:${ownerId}` : "",
           query,
           category ? `category:eq:${category}` : "",
           publication ? `is_published:eq:${publication}` : "",
@@ -57,8 +68,11 @@ function Tests({ basePath }: { basePath: string }) {
           .filter(Boolean)
           .join(",") || undefined,
     },
-    access.can("test_series", "read"),
+    access.can("test_series", "read") && (!mineOnly || ownerKnown),
   );
+  const records = mineOnly
+    ? list.data.filter((record) => record.created_by?.id === ownerId)
+    : list.data;
   const canReadCategories = access.can("test_category", "read");
   useEffect(() => {
     if (!canReadCategories) return;
@@ -81,12 +95,30 @@ function Tests({ basePath }: { basePath: string }) {
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Test Series</h1>
+          <h1 className="text-2xl font-bold text-brand-navy">
+            {mineOnly
+              ? "My test series"
+              : teacher
+                ? "All test series"
+                : "Test Series"}
+          </h1>
           <p className="mt-2 text-sm text-gray-500">
-            Browse published tests or manage the tests you create.
+            {mineOnly
+              ? "Manage your drafts, published tests, questions and answer keys."
+              : "Explore published tests from other creators and manage your own tests."}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          {!mineOnly && teacher && access.can("test_series", "read") && (
+            <Link href="/test-series/mine" className={secondary}>
+              My test series
+            </Link>
+          )}
+          {mineOnly && (
+            <Link href="/test-series" className={secondary}>
+              Browse all tests
+            </Link>
+          )}
           {(access.can("test_category", "read") ||
             access.can("test_category", "create")) && (
             <Link
@@ -111,6 +143,9 @@ function Tests({ basePath }: { basePath: string }) {
           )}
         </div>
       </div>
+      {mineOnly && !ownerKnown && (
+        <ErrorNote message="Sign in again to load your own test series." />
+      )}
       {access.can("test_series", "read") ? (
         <>
           <form
@@ -210,10 +245,10 @@ function Tests({ basePath }: { basePath: string }) {
           ) : (
             !list.error && (
               <div className="grid gap-5 md:grid-cols-2">
-                {list.data.length === 0 ? (
+                {records.length === 0 ? (
                   <p className={`${card} md:col-span-2`}>No tests found.</p>
                 ) : (
-                  list.data.map((series) => (
+                  records.map((series) => (
                     <article
                       key={series.id}
                       className={`${card} flex flex-col`}
@@ -286,7 +321,12 @@ function Tests({ basePath }: { basePath: string }) {
             )
           )}
           {!list.error && (
-            <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
+            <Pagination
+              count={records.length}
+              info={list.info}
+              busy={list.loading}
+              onPage={setPage}
+            />
           )}
         </>
       ) : (
@@ -338,8 +378,10 @@ function Tests({ basePath }: { basePath: string }) {
 
 export default function SeriesList({
   basePath = "/test-series",
+  mineOnly = false,
 }: {
   basePath?: string;
+  mineOnly?: boolean;
 }) {
   const access = usePermissions();
   if (
@@ -350,7 +392,11 @@ export default function SeriesList({
     return <StudentTests />;
   return (
     <ModuleGate module="test_series">
-      <Tests basePath={basePath} />
+      <Tests
+        key={mineOnly ? "mine" : "all"}
+        basePath={basePath}
+        mineOnly={mineOnly}
+      />
     </ModuleGate>
   );
 }
