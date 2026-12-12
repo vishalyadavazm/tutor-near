@@ -362,6 +362,8 @@ function harness(
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return jsxRuntime;
       if (name === "@/components/common/AccountActions") return () => null;
+      if (name === "./AttemptResult.module.css") return { __esModule: true, default: { enter: "result-enter", medal: "result-medal", scoreBar: "result-score", celebration: "result-celebration", confetti: "result-confetti" } };
+      if (name === "react-icons/fi") return new Proxy({}, { get: () => () => null });
       if (name === "next/link") return Link;
       if (name === "@/components/common/BackLink") return Link;
       if (name === "next/navigation")
@@ -570,6 +572,7 @@ test("completed attempt results remain readable even when the test is inactive o
   });
   await view.settle();
   assert.match(view.html(), /-1.00/);
+  assert.doesNotMatch(view.html(), /result-celebration/);
   assert.equal(seriesReads, 0);
 });
 test("starting from a public test opens the returned attempt ID and repeated clicks cannot start twice", async () => {
@@ -666,10 +669,79 @@ test("timer expiry submits once and displays server-calculated results and expla
   await view.tick(121);
   assert.equal(submits, 1);
   assert.match(view.html(), /PRIVATE EXPLANATION/);
-  assert.match(view.html(), /-1.00 \/ 3.00/);
+  assert.match(view.html().replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), /-1.00 \/ 3.00/);
+  assert.match(view.html(), /result-celebration/);
   assert.match(view.html(), /Correct answer/);
   await view.tick(20);
   assert.equal(submits, 1);
+});
+
+test("result summary preserves backend marks and rank while accuracy uses only answered questions", () => {
+  const view = harness("../src/components/test-series/AttemptResult.tsx", {
+    props: {
+      attempt: { ...finished, score: "18.50", total_marks: "60.00", correct_count: 12, wrong_count: 11, skipped_count: 7, rank: 1, total_ranked: 1 },
+      index: 0, onGo() {},
+    },
+  });
+  const html = view.html();
+  assert.match(html, /18.50/);
+  assert.match(html, /60.00/);
+  assert.match(html, /52%/);
+  assert.match(html, /1 \/ 1/);
+  assert.match(html, /href="#answer-review"/);
+  assert.match(html, /href="\/student\/test-series"/);
+  assert.doesNotMatch(html, /percentile|Passed|Winner|result-celebration/);
+});
+
+test("result celebration ends once and does not replay when reviewing another question", () => {
+  const props = {
+    attempt: { ...finished, questions: [finished.questions[0], { ...finished.questions[0], id: 10 }] },
+    index: 0, onGo() {}, celebrate: true,
+  };
+  const view = harness("../src/components/test-series/AttemptResult.tsx", { props });
+  const confetti = find(view.render(), (node) => node.props?.className === "result-celebration");
+  assert.ok(confetti);
+  assert.equal(confetti.props.children.length, 36);
+  const container = {};
+  confetti.props.onAnimationEnd({ target: {}, currentTarget: container });
+  assert.match(view.html(), /result-celebration/);
+  confetti.props.onAnimationEnd({ target: container, currentTarget: container });
+  assert.doesNotMatch(view.html(), /result-celebration/);
+  props.index = 1;
+  assert.doesNotMatch(view.html(), /result-celebration/);
+});
+
+test("result summaries handle negative marks, zero totals and missing counts without inventing percentages", () => {
+  for (const data of [
+    { ...finished },
+    { ...finished, score: "0.00", total_marks: "0.00", correct_count: 0, wrong_count: 0 },
+    { ...finished, score: null, total_marks: null, correct_count: null, wrong_count: null, rank: null },
+  ]) {
+    const view = harness("../src/components/test-series/AttemptResult.tsx", { props: { attempt: data, index: 0, onGo() {} } });
+    const html = view.html();
+    assert.doesNotMatch(html, /NaN|Infinity|width:-/);
+    if (data.score === "-1.00") assert.match(html, /-1.00/);
+    if (!data.correct_count && !data.wrong_count) assert.doesNotMatch(html, />100%</);
+  }
+});
+
+test("result question palette and previous/next controls preserve review navigation", () => {
+  const positions = [];
+  const props = {
+    attempt: { ...finished, questions: [finished.questions[0], { ...finished.questions[0], id: 10, result: "correct" }] },
+    index: 0, onGo: (position) => positions.push(position),
+  };
+  const view = harness("../src/components/test-series/AttemptResult.tsx", { props });
+  const previous = find(view.render(), (node) => node.type === "button" && node.props.children?.includes?.("Previous"));
+  assert.equal(previous.props.disabled, true);
+  find(view.render(), (node) => node.props?.["aria-label"] === "Question 2, correct").props.onClick();
+  assert.deepEqual(positions, [1]);
+  props.index = 1;
+  const next = find(view.render(), (node) => node.type === "button" && node.props.children?.includes?.("Next"));
+  assert.equal(next.props.disabled, true);
+  positions.length = 0;
+  find(view.render(), (node) => node.type === "button" && node.props.children?.includes?.("Previous")).props.onClick();
+  assert.deepEqual(positions, [0]);
 });
 test("student attempt screens refuse another user's attempt", async () => {
   const view = harness("../src/components/test-series/AttemptPlayer.tsx", {

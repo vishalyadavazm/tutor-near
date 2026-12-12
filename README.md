@@ -143,6 +143,8 @@ The attempt screen uses a compact computer-based exam layout: question and optio
 
 Each test card, test detail and finished result has a **Leaderboard** action when `test_attempt.read` is enabled. The popup requests `/test-series/attempts` for that test only, sorted by descending score, with backend pagination of 10 entries and status filters. It preserves backend ranks, including ties, and displays negative scores. In-progress attempts have no rank. Candidate emails are omitted from the table. Students can follow a result/resume link only for their own attempt when `can_open` is explicitly true; other candidates' answers are never requested by the leaderboard.
 
+The finished result has a score and rank panel, accuracy calculated from correct and wrong answer counts, and an answer review with a question overview and explanations. A successful submission plays a short confetti and medal animation once; opening an existing result does not replay it. Result animations respect reduced-motion preferences and do not block navigation.
+
 ### SSC PRE practice papers
 
 `data/test-series/` contains four original English-language SSC CGL Tier-I practice papers, with 120 distinct questions in total. Each paper has 30 questions across four subjects, 60 marks, an 18-minute overall timer, and a 0.5-mark deduction per wrong answer. These are short practice papers, rather than official previous-year papers or reproductions of the full examination. The original paper is `ssc-pre-cgl-tier-1.json`; papers 2–4 are `ssc-pre-cgl-tier-1-set-2.json`, `ssc-pre-cgl-tier-1-set-3.json`, and `ssc-pre-cgl-tier-1-set-4.json`. Every question has an answer and explanation; factual reference sources are recorded in each file.

@@ -46,6 +46,7 @@ function Player({ id }: { id: number }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const [navigation, setNavigation] = useState<ExamNavigation>({
     visited: [],
     reviewed: [],
@@ -226,6 +227,7 @@ function Player({ id }: { id: number }) {
           ? await writer.submit(id)
           : await getAttempt(id);
         apply(value);
+        if (attemptFinished(value)) setCelebrate(true);
         setConfirm(false);
         if (!attemptFinished(value))
           setSubmitError(
@@ -375,7 +377,7 @@ function Player({ id }: { id: number }) {
     }
   }
   if (finished)
-    return <AttemptResult attempt={attempt} index={index} onGo={go} />;
+    return <AttemptResult attempt={attempt} index={index} onGo={go} celebrate={celebrate} />;
   return (
     <ExamWorkspace
       attempt={attempt}
