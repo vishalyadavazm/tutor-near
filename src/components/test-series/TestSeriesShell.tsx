@@ -7,6 +7,7 @@ import { getRole, subscribeToRoleChanges } from "@/utils/auth";
 import { usePermissions } from "./PermissionsProvider";
 import AccountActions from "@/components/common/AccountActions";
 import BackLink from "@/components/common/BackLink";
+import { attemptRoutes } from "@/lib/test-attempt";
 
 export default function TestSeriesShell({ children }: { children: ReactNode }) {
   const access = usePermissions();
@@ -22,9 +23,13 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
         ? "/dashboard"
         : "/student";
   const student = role === "student";
+  const participant = student || role === "teacher";
+  const routes = attemptRoutes(role ?? undefined);
   const pathname = usePathname();
   if (
-    /^\/student\/test-series\/attempts\/\d+$/.test(pathname.replace(/\/+$/, ""))
+    /^\/(?:student\/)?test-series\/attempts\/\d+$/.test(
+      pathname.replace(/\/+$/, ""),
+    )
   )
     return <>{children}</>;
   return (
@@ -68,9 +73,9 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
                 Categories
               </Link>
             )}
-          {student && access.can("test_attempt", "read") && (
+          {participant && access.can("test_attempt", "read") && (
             <Link
-              href="/student/test-series/attempts"
+              href={routes.attempts}
               className="text-sm font-medium text-gray-600 hover:text-brand-orange"
             >
               My attempts

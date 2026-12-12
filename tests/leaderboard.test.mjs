@@ -7,6 +7,7 @@ import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { API } from "../src/constants/api.ts";
+import { attemptRoutes } from "../src/lib/test-attempt.ts";
 
 const compile = (file) =>
   ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
@@ -178,6 +179,7 @@ function view({
     require(name) {
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name === "@/lib/test-attempt") return { attemptRoutes };
       if (name === "next/link")
         return function MockLink({ children, ...props }) {
           return React.createElement("a", props, children);
@@ -267,6 +269,7 @@ test("the leaderboard never uses email as a public name or offers a result link 
   assert.doesNotMatch(screen.html(), /private@example.test|\/attempts\/340/);
   const teacher = view({ role: "Teacher" });
   await teacher.settle();
+  assert.match(teacher.html(), /href="\/test-series\/attempts\/340"/);
   assert.doesNotMatch(teacher.html(), /\/student\/test-series\/attempts\//);
   assert.equal(view({ allowed: false }).render(true), null);
 });

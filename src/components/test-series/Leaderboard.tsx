@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Select from "@/components/ui/Select";
 import type { AttemptStatus, AttemptSummary } from "@/lib/test-attempt";
+import { attemptRoutes } from "@/lib/test-attempt";
 import type { TestPage, TestRef } from "@/lib/test-series";
 import { getLeaderboardPage } from "@/services/test-attempt.service";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
@@ -36,9 +37,10 @@ export function TestLeaderboard({ series }: { series: TestRef }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const accountId = access.account?.id;
-  const student = ["student", "parent"].includes(
-    access.account?.profile_type.toLowerCase() ?? "",
+  const participant = ["student", "parent", "teacher"].includes(
+    access.account?.profile_type?.trim().toLowerCase() ?? "",
   );
+  const routes = attemptRoutes(access.account?.profile_type);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -179,14 +181,16 @@ export function TestLeaderboard({ series }: { series: TestRef }) {
                             {statusLabels[attempt.status]}
                           </td>
                           <td className="px-3 py-4">
-                            {own && student && attempt.can_open === true && (
-                              <Link
-                                className="whitespace-nowrap text-xs font-semibold text-brand-orange hover:underline"
-                                href={`/student/test-series/attempts/${attempt.id}`}
-                              >
-                                {finished ? "View result" : "Resume"}
-                              </Link>
-                            )}
+                            {own &&
+                              participant &&
+                              attempt.can_open === true && (
+                                <Link
+                                  className="whitespace-nowrap text-xs font-semibold text-brand-orange hover:underline"
+                                  href={`${routes.attempts}/${attempt.id}`}
+                                >
+                                  {finished ? "View result" : "Resume"}
+                                </Link>
+                              )}
                           </td>
                         </tr>
                       );
@@ -199,7 +203,12 @@ export function TestLeaderboard({ series }: { series: TestRef }) {
         )
       )}
       {records && !error && (
-        <Pagination count={records.data.length} info={records.info} busy={loading} onPage={setPage} />
+        <Pagination
+          count={records.data.length}
+          info={records.info}
+          busy={loading}
+          onPage={setPage}
+        />
       )}
     </section>
   );

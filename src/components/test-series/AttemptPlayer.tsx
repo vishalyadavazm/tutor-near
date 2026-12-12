@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   attemptFinished,
+  attemptRoutes,
   createAttemptWriter,
   nextSelection,
   secondsRemaining,
@@ -15,6 +16,7 @@ import {
   submitAttempt,
 } from "@/services/test-attempt.service";
 import { getTestRecord } from "@/services/test-series.service";
+import { ownsTest } from "@/lib/test-series";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import { ErrorNote, errorText, secondary } from "./TestUI";
 import {
@@ -64,6 +66,7 @@ function Player({ id }: { id: number }) {
   const submitLock = useRef(false);
   const autoHandled = useRef<number | null>(null);
   const userId = access.account?.id;
+  const routes = attemptRoutes(access.account?.profile_type);
   const canSave = access.can("test_attempt", "update");
   const canSubmit = access.can("test_attempt", "create");
   const finished = !!attempt && attemptFinished(attempt);
@@ -174,6 +177,13 @@ function Player({ id }: { id: number }) {
             throw new Error("This test is inactive and cannot be attempted.");
           if (!series.is_published)
             throw new Error("This test is not publicly available.");
+          if (
+            access.account?.profile_type?.trim().toLowerCase() === "teacher" &&
+            ownsTest(series, access.email, userId)
+          )
+            throw new Error(
+              "Use My test series to preview tests you created. You can attempt tests from other creators.",
+            );
         }
         if (!controller.signal.aborted) apply(value);
       } catch (error) {
@@ -184,7 +194,7 @@ function Player({ id }: { id: number }) {
     }
     void load();
     return () => controller.abort();
-  }, [id, revision, apply, userId]);
+  }, [id, revision, apply, userId, access.account?.profile_type, access.email]);
 
   useEffect(() => {
     if (finished || anchor.seconds == null || !attempt) return;
@@ -314,7 +324,7 @@ function Player({ id }: { id: number }) {
         >
           Try again
         </button>
-        <Link href="/student/test-series" className={`${secondary} ml-2`}>
+        <Link href={routes.catalog} className={`${secondary} ml-2`}>
           All tests
         </Link>
       </div>
@@ -377,9 +387,19 @@ function Player({ id }: { id: number }) {
     }
   }
   if (finished)
-    return <AttemptResult attempt={attempt} index={index} onGo={go} celebrate={celebrate} />;
+    return (
+      <AttemptResult
+        attempt={attempt}
+        index={index}
+        onGo={go}
+        celebrate={celebrate}
+        catalogHref={routes.catalog}
+        attemptsHref={routes.attempts}
+      />
+    );
   return (
     <ExamWorkspace
+      attemptsHref={routes.attempts}
       attempt={attempt}
       index={index}
       navigation={navigation}

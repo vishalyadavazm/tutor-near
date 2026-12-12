@@ -7,7 +7,7 @@ import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { API } from "../src/constants/api.ts";
-import { permitted } from "../src/lib/test-series.ts";
+import { permitted, ownsTest } from "../src/lib/test-series.ts";
 import * as attemptHelpers from "../src/lib/test-attempt.ts";
 import * as examHelpers from "../src/lib/exam-session.ts";
 
@@ -113,7 +113,7 @@ test("start and resume use the test ID, then a finished-attempt conflict opens t
       assert.equal(config.validateStatus(409), true);
       assert.equal(config.validateStatus(403), false);
       return conflict
-        ? { status: 409, data: { attempt_id: 340 } }
+        ? { status: 409, data: { error: "You have already attempted this test.", attempt_id: 340 } }
         : { status: 201, data: { data: attempt } };
     },
     get: async (path) => {
@@ -371,6 +371,7 @@ function harness(
           useRouter: () => ({ push: (path) => navigations.push(path) }),
         };
       if (name === "@/lib/test-attempt") return attemptHelpers;
+      if (name === "@/lib/test-series") return { ownsTest };
       if (name === "@/lib/exam-session") return examHelpers;
       if (name === "./ExamWorkspace" || name === "./AttemptResult") {
         if (!loaded.has(name)) {
@@ -604,6 +605,52 @@ test("starting from a public test opens the returned attempt ID and repeated cli
   await view.settle();
   assert.deepEqual(view.navigations, ["/student/test-series/attempts/340"]);
 });
+
+test("an already-attempted response shows the message and a View result action for students and teachers", async () => {
+  for (const role of ["Student", "Teacher"]) {
+    let starts = 0;
+    const api = service({
+      post: async () => { starts += 1; return { status: 409, data: { error: "You have already attempted this test.", attempt_id: 13 } }; },
+      get: async (path) => { assert.equal(path, "/test-series/attempts/13"); return { data: { data: { ...finished, id: 13 } } }; },
+    });
+    const view = harness("../src/components/test-series/AttemptButton.tsx", {
+      account: { ...student, profile_type: role },
+      props: { series: { ...series, created_by: { id: 99 } } },
+      api: { startAttempt: api.startAttempt },
+    });
+    find(view.render(), (node) => node.type === "button").props.onClick();
+    find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test").props.onClick();
+    await view.settle();
+    assert.match(view.html(), /You have already attempted this test\./);
+    assert.match(view.html(), /View result/);
+    assert.doesNotMatch(view.html(), /Your timer starts|Start \/ resume test/);
+    assert.deepEqual(view.navigations, []);
+    const modal = find(view.render(), (node) => node.props?.title === series.name);
+    const result = find(modal, (node) => node.type === "button" && node.props.children === "View result");
+    assert.ok(result);
+    result.props.onClick();
+    const destination = role === "Teacher" ? "/test-series/attempts/13" : "/student/test-series/attempts/13";
+    assert.deepEqual(view.navigations, [destination]);
+    find(view.render(), (node) => node.type === "button" && node.props.children === "Cancel").props.onClick();
+    assert.match(view.html(), /You have already attempted this test\./);
+    find(view.render(), (node) => node.type === "button" && node.props.children === "View result").props.onClick();
+    assert.equal(starts, 1);
+    assert.deepEqual(view.navigations, [destination, destination]);
+  }
+});
+
+test("a completed attempt for another account does not expose an existing-result action", async () => {
+  const view = harness("../src/components/test-series/AttemptButton.tsx", {
+    props: { series },
+    api: { startAttempt: async () => ({ ...finished, user: { id: 99 } }) },
+  });
+  find(view.render(), (node) => node.type === "button").props.onClick();
+  find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test").props.onClick();
+  await view.settle();
+  assert.match(view.html(), /does not belong to your account/);
+  assert.equal(find(view.render(), (node) => node.type === "button" && node.props.children === "View result"), null);
+  assert.deepEqual(view.navigations, []);
+});
 test("resuming restores saved selections without showing answer keys, even if the response includes them", async () => {
   const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
     props: { id: 340 },
@@ -751,6 +798,104 @@ test("student attempt screens refuse another user's attempt", async () => {
   await view.settle();
   assert.match(view.html(), /only open your own/);
   assert.doesNotMatch(view.html(), /Which are prime/);
+});
+
+const teacherTaker = { ...student, profile_type: "Teacher" };
+
+test("teachers can start another teacher's or admin's published test using the teacher attempt route", async () => {
+  for (const creator of [{ id: 22, name: "Other teacher" }, { id: 1, name: "Admin" }]) {
+    let starts = 0;
+    const view = harness("../src/components/test-series/AttemptButton.tsx", {
+      account: teacherTaker,
+      props: { series: { ...series, created_by: creator } },
+      api: { startAttempt: async (id) => { assert.equal(id, 5); starts += 1; return attempt; } },
+    });
+    const button = find(view.render(), (node) => node.type === "button");
+    assert.equal(button.props.disabled, false);
+    button.props.onClick();
+    find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test").props.onClick();
+    await view.settle();
+    assert.equal(starts, 1);
+    assert.deepEqual(view.navigations, ["/test-series/attempts/340"]);
+  }
+});
+
+test("teacher attempts respect attempt permissions, publication, availability and creator ownership", () => {
+  const other = { ...series, created_by: { id: 22 } };
+  for (const variation of [
+    { record: { ...other, is_active: false } },
+    { record: { ...other, is_published: false } },
+    { record: { ...other, created_by: { id: teacherTaker.id } } },
+    { record: other, permissions: { create: false, read: true, update: true } },
+    { record: other, permissions: { create: true, read: false, update: true } },
+    { record: other, permissions: { create: true, read: true, update: false } },
+  ]) {
+    let starts = 0;
+    const view = harness("../src/components/test-series/AttemptButton.tsx", {
+      account: variation.permissions ? { ...teacherTaker, permissions: { ...teacherTaker.permissions, test_attempt: variation.permissions } } : teacherTaker,
+      props: { series: variation.record },
+      api: { startAttempt: async () => { starts += 1; return attempt; } },
+    });
+    const button = find(view.render(), (node) => node.type === "button");
+    assert.equal(button.props.disabled, true);
+    button.props.onClick();
+    assert.doesNotMatch(view.html(), /role="dialog"/);
+    assert.equal(starts, 0);
+  }
+});
+
+test("teachers resume their own attempts with hidden solutions, submit, and return through teacher result links", async () => {
+  let submits = 0;
+  const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+    account: teacherTaker,
+    props: { id: 340 },
+    api: {
+      getTestRecord: async () => ({ ...series, created_by: { id: 22 } }),
+      submitAttempt: async () => { submits += 1; return finished; },
+    },
+  });
+  await view.settle();
+  assert.match(view.html(), /checked=""/);
+  assert.match(view.html(), /href="\/test-series\/attempts"/);
+  assert.doesNotMatch(view.html(), /PRIVATE EXPLANATION|Correct answer/);
+  await view.tick(121);
+  assert.equal(submits, 1);
+  const html = view.html();
+  assert.match(html, /-1.00/);
+  assert.match(html, /PRIVATE EXPLANATION/);
+  assert.match(html, /result-celebration/);
+  assert.match(html, /href="\/test-series"/);
+  assert.match(html, /href="\/test-series\/attempts"/);
+  assert.doesNotMatch(html, /\/student\/test-series/);
+});
+
+test("teacher attempt pages refuse other users' attempts and unfinished attempts on their own created tests", async () => {
+  for (const ownCreatedTest of [true, false]) {
+    const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+      account: teacherTaker,
+      props: { id: 340 },
+      api: {
+        getAttempt: async () => ownCreatedTest ? attempt : { ...attempt, user: { id: 99 } },
+        getTestRecord: async () => ({ ...series, created_by: { id: teacherTaker.id } }),
+      },
+    });
+    await view.settle();
+    assert.match(view.html(), ownCreatedTest ? /preview tests you created/ : /only open your own/);
+    assert.doesNotMatch(view.html(), /Which are prime/);
+  }
+});
+
+test("teacher My attempts uses the signed-in ID and teacher routes for results and catalog navigation", async () => {
+  const calls = [];
+  const view = harness("../src/components/test-series/MyAttempts.tsx", {
+    account: teacherTaker,
+    api: { getMyAttemptPage: async (id, page) => { calls.push([id, page]); return { data: [finished], info: { page: 1, per_page: 10, more_records: false, total_records: 1 } }; } },
+  });
+  await view.settle();
+  assert.deepEqual(calls, [[teacherTaker.id, 1]]);
+  assert.match(view.html(), /href="\/test-series\/attempts\/340"/);
+  assert.match(view.html(), /href="\/test-series"/);
+  assert.doesNotMatch(view.html(), /\/student\/test-series/);
 });
 
 const examAttempt = {

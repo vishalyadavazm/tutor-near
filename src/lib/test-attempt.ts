@@ -1,5 +1,13 @@
 import type { QuestionOption, TestRef } from "./test-series";
 
+export function attemptRoutes(profileType?: string) {
+  const catalog =
+    profileType?.trim().toLowerCase() === "teacher"
+      ? "/test-series"
+      : "/student/test-series";
+  return { catalog, attempts: `${catalog}/attempts` };
+}
+
 export type AttemptStatus = "in_progress" | "submitted" | "time_up";
 export interface AttemptQuestion {
   id: number;

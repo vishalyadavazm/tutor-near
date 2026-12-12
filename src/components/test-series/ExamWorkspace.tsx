@@ -53,6 +53,7 @@ function StatusBadge({
 }
 
 export interface ExamWorkspaceProps {
+  attemptsHref: string;
   attempt: TestAttempt;
   index: number;
   navigation: ExamNavigation;
@@ -299,7 +300,7 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
             Questions
           </button>
           <Link
-            href="/student/test-series/attempts"
+            href={props.attemptsHref}
             onClick={props.onExit}
             className="ml-2 text-gray-600 underline underline-offset-2"
           >

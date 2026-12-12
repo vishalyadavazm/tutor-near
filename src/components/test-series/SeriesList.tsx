@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Select from "@/components/ui/Select";
 import {
   canManageTest,
+  ownsTest,
   type TestCategory,
   type TestSeries,
 } from "@/lib/test-series";
@@ -16,6 +17,7 @@ import {
 import { notifySuccess } from "@/lib/notifications";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import LeaderboardButton from "./Leaderboard";
+import AttemptButton from "./AttemptButton";
 import {
   card,
   ConfirmDelete,
@@ -278,6 +280,10 @@ function Tests({
                           : ""}
                       </p>
                       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
+                        {teacher &&
+                          !ownsTest(series, access.email, ownerId) && (
+                            <AttemptButton series={series} />
+                          )}
                         <Link
                           href={`${basePath}/${series.id}`}
                           className={primary}

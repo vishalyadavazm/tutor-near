@@ -19,6 +19,7 @@ import QuestionEditor, { QuestionImage } from "./QuestionEditor";
 import SeriesForm from "./SeriesForm";
 import { StudentTestOverview } from "./StudentTests";
 import LeaderboardButton from "./Leaderboard";
+import AttemptButton from "./AttemptButton";
 import {
   card,
   ConfirmDelete,
@@ -165,7 +166,12 @@ function QuestionPreview({
         </div>
       )}
       {!list.error && (
-        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination
+          count={list.data.length}
+          info={list.info}
+          busy={list.loading}
+          onPage={setPage}
+        />
       )}
     </TestModal>
   );
@@ -251,7 +257,12 @@ function Questions({
         )
       )}
       {!list.error && (
-        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination
+          count={list.data.length}
+          info={list.info}
+          busy={list.loading}
+          onPage={setPage}
+        />
       )}
       {editor && (
         <QuestionEditor
@@ -384,6 +395,11 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {access.account?.profile_type?.trim().toLowerCase() ===
+                    "teacher" &&
+                    !ownsTest(series, access.email, access.account?.id) && (
+                      <AttemptButton series={series} />
+                    )}
                   <LeaderboardButton series={series} />
                   <button
                     type="button"

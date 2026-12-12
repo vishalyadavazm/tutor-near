@@ -5,7 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
-import { permitted, canManageTest } from "../src/lib/test-series.ts";
+import { permitted, canManageTest, ownsTest } from "../src/lib/test-series.ts";
 
 const admin = { is_admin: true, permissions: {} };
 const category = { id: 3, name: "SSC", is_active: true };
@@ -78,7 +78,8 @@ function harness(
       if (name === "@/components/ui/Select") return "test-select";
       if (name === "./StudentTests") return "student-tests";
       if (name === "./Leaderboard") return "leaderboard-button";
-      if (name === "@/lib/test-series") return { permitted, canManageTest };
+      if (name === "./AttemptButton") return "attempt-button";
+      if (name === "@/lib/test-series") return { permitted, canManageTest, ownsTest };
       if (name === "@/services/test-series.service")
         return { getActiveTestCategories: async () => [category], ...services };
       if (name === "@/lib/notifications") return { notifySuccess() {} };
@@ -570,6 +571,7 @@ test("teachers can browse other creators' published tests without receiving edit
     ),
   );
   const card = find(tree, (node) => node.type === "article");
+  assert.ok(find(card, (node) => node.type === "attempt-button" && node.props.series.id === otherTest.id));
   assert.ok(find(card, (node) => node.props?.href === "/test-series/21"));
   assert.equal(
     find(

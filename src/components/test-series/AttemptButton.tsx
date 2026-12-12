@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { startAttempt } from "@/services/test-attempt.service";
 import type { TestSeries } from "@/lib/test-series";
+import { ownsTest } from "@/lib/test-series";
+import { attemptFinished, attemptRoutes } from "@/lib/test-attempt";
 import { usePermissions } from "./PermissionsProvider";
 import { ErrorNote, errorText, primary, secondary, TestModal } from "./TestUI";
 
@@ -13,13 +15,34 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [completed, setCompleted] = useState<{
+    id: number;
+    userId: number;
+    testId: number;
+  } | null>(null);
   const lock = useRef(false);
+  const previous =
+    completed?.userId === access.account?.id && completed?.testId === series.id
+      ? completed
+      : null;
+  function viewResult() {
+    if (!previous || !access.can("test_attempt", "read")) return;
+    router.push(
+      `${attemptRoutes(access.account?.profile_type).attempts}/${previous.id}`,
+    );
+  }
+  const teacherOwnTest =
+    access.account?.profile_type?.trim().toLowerCase() === "teacher" &&
+    ownsTest(series, access.email, access.account?.id);
   const allowed =
     access.can("test_attempt", "create") &&
     access.can("test_attempt", "read") &&
     access.can("test_attempt", "update");
   const eligible =
-    series.is_published && series.is_active && series.question_count > 0;
+    series.is_published &&
+    series.is_active &&
+    series.question_count > 0 &&
+    !teacherOwnTest;
   async function start() {
     if (lock.current || !allowed || !eligible || !access.account?.id) return;
     lock.current = true;
@@ -31,7 +54,17 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
         throw new Error(
           "The returned attempt does not belong to your account.",
         );
-      router.push(`/student/test-series/attempts/${attempt.id}`);
+      if (attemptFinished(attempt)) {
+        setCompleted({
+          id: attempt.id,
+          userId: attempt.user.id,
+          testId: series.id,
+        });
+        return;
+      }
+      router.push(
+        `${attemptRoutes(access.account?.profile_type).attempts}/${attempt.id}`,
+      );
       setConfirm(false);
     } catch (error) {
       setError(errorText(error));
@@ -45,21 +78,35 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
       <button
         type="button"
         className={primary}
-        disabled={!allowed || !eligible || !access.account?.id}
+        disabled={
+          busy ||
+          (previous
+            ? !access.can("test_attempt", "read")
+            : !allowed || !eligible || !access.account?.id)
+        }
         onClick={() => {
+          if (previous) {
+            viewResult();
+            return;
+          }
           if (!allowed || !eligible || !access.account?.id) return;
           setError("");
           setConfirm(true);
         }}
       >
-        Attempt test
+        {previous ? "View result" : "Attempt test"}
       </button>
+      {previous && !confirm && (
+        <p role="status" className="mt-2 text-xs text-gray-500">
+          You have already attempted this test.
+        </p>
+      )}
       {!series.is_active && (
         <p className="mt-2 text-xs text-gray-500">
           This test is inactive and cannot be attempted.
         </p>
       )}
-      {!allowed && (
+      {!allowed && !previous && (
         <p className="mt-2 text-xs text-gray-500">
           Ask your administrator to enable test attempt create, read and update
           access.
@@ -81,18 +128,35 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
           busy={busy}
           onClose={() => setConfirm(false)}
         >
-          <p className="text-sm leading-7 text-gray-600">
-            {series.question_count} questions ·{" "}
-            {series.duration_minutes == null
-              ? "No time limit"
-              : `${series.duration_minutes} minutes`}
-            . Your timer starts when you begin. Answers are saved as you select
-            them.
-          </p>
-          <p className="mt-3 text-sm leading-7 text-gray-600">
-            You can attempt this test once. Resume an unfinished attempt while
-            time remains. If you have already finished, your result will open.
-          </p>
+          {previous ? (
+            <div
+              role="status"
+              className="rounded-xl border border-orange-100 bg-orange-50 p-4"
+            >
+              <p className="text-sm font-semibold text-brand-navy">
+                You have already attempted this test.
+              </p>
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                View your previous result to review your score and answers.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm leading-7 text-gray-600">
+                {series.question_count} questions ·{" "}
+                {series.duration_minutes == null
+                  ? "No time limit"
+                  : `${series.duration_minutes} minutes`}
+                . Your timer starts when you begin. Answers are saved as you
+                select them.
+              </p>
+              <p className="mt-3 text-sm leading-7 text-gray-600">
+                You can attempt this test once. Resume an unfinished attempt
+                while time remains. If you have already finished, you can view
+                your result.
+              </p>
+            </>
+          )}
           <ErrorNote message={error} />
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button
@@ -103,14 +167,25 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
             >
               Cancel
             </button>
-            <button
-              type="button"
-              disabled={busy || !allowed || !eligible || !access.account?.id}
-              className={primary}
-              onClick={() => void start()}
-            >
-              {busy ? "Opening…" : "Start / resume test"}
-            </button>
+            {previous ? (
+              <button
+                type="button"
+                className={primary}
+                disabled={!access.can("test_attempt", "read")}
+                onClick={viewResult}
+              >
+                View result
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy || !allowed || !eligible || !access.account?.id}
+                className={primary}
+                onClick={() => void start()}
+              >
+                {busy ? "Opening…" : "Start / resume test"}
+              </button>
+            )}
           </div>
         </TestModal>
       )}

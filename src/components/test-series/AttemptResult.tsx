@@ -44,11 +44,15 @@ export default function AttemptResult({
   index,
   onGo,
   celebrate = false,
+  catalogHref = "/student/test-series",
+  attemptsHref = "/student/test-series/attempts",
 }: {
   attempt: TestAttempt;
   index: number;
   onGo: (index: number) => void;
   celebrate?: boolean;
+  catalogHref?: string;
+  attemptsHref?: string;
 }) {
   const [celebrationEnded, setCelebrationEnded] = useState(false);
   const question = attempt.questions[index];
@@ -74,7 +78,7 @@ export default function AttemptResult({
     <main className="min-h-dvh bg-[#F5F7FB] text-gray-900">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <BackLink href="/student/test-series">Back to test series</BackLink>
+          <BackLink href={catalogHref}>Back to test series</BackLink>
           <AccountActions />
         </div>
         <header
@@ -154,10 +158,7 @@ export default function AttemptResult({
                   Review answers
                 </a>
                 <LeaderboardButton series={attempt.test_series} />
-                <Link
-                  className={secondary}
-                  href="/student/test-series/attempts"
-                >
+                <Link className={secondary} href={attemptsHref}>
                   My attempts
                 </Link>
               </div>

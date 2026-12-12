@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { AttemptSummary } from "@/lib/test-attempt";
+import { attemptRoutes } from "@/lib/test-attempt";
 import type { TestPage } from "@/lib/test-series";
 import { getMyAttemptPage } from "@/services/test-attempt.service";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
@@ -23,6 +24,7 @@ function Attempts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const userId = access.account?.id;
+  const routes = attemptRoutes(access.account?.profile_type);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -45,7 +47,7 @@ function Attempts() {
     <main>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-brand-navy">My test attempts</h1>
-        <Link href="/student/test-series" className={primary}>
+        <Link href={routes.catalog} className={primary}>
           Browse tests
         </Link>
       </div>
@@ -90,7 +92,7 @@ function Attempts() {
                 {attempt.can_open !== false && (
                   <Link
                     className={secondary}
-                    href={`/student/test-series/attempts/${attempt.id}`}
+                    href={`${routes.attempts}/${attempt.id}`}
                   >
                     {attempt.status === "in_progress"
                       ? "Resume test"
@@ -103,7 +105,12 @@ function Attempts() {
         )
       )}
       {records && !error && (
-        <Pagination count={records.data.length} info={records.info} busy={loading} onPage={setPage} />
+        <Pagination
+          count={records.data.length}
+          info={records.info}
+          busy={loading}
+          onPage={setPage}
+        />
       )}
     </main>
   );

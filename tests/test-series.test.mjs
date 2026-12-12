@@ -504,6 +504,7 @@ function detailComponents() {
             "./SeriesForm",
             "./StudentTests",
             "./Leaderboard",
+            "./AttemptButton",
           ].includes(name)
         )
           return {};

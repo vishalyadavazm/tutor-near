@@ -67,6 +67,11 @@ export default function TeacherTestSeries({
               My test series
             </Link>
           )}
+          {access.can("test_attempt", "read") && (
+            <Link href="/test-series/attempts" className={secondary}>
+              My attempts
+            </Link>
+          )}
           {canCreate && (
             <button
               type="button"
