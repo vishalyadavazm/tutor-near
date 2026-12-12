@@ -6,6 +6,7 @@ import { questionContent } from "@/lib/exam-session";
 import { QuestionImage } from "./QuestionEditor";
 import { card, secondary } from "./TestUI";
 import LeaderboardButton from "./Leaderboard";
+import AccountActions from "@/components/common/AccountActions";
 
 export default function AttemptResult({
   attempt,
@@ -35,6 +36,7 @@ export default function AttemptResult({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <AccountActions />
             <LeaderboardButton series={attempt.test_series} />
             <Link className={secondary} href="/student/test-series/attempts">
               My attempts

@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import ListPagination from "@/components/common/ListPagination";
 
 import { notifySuccess } from "@/lib/notifications";
@@ -13,12 +15,10 @@ import {
   AiOutlinePhone,
   AiOutlineShareAlt,
   AiOutlineClose,
-  AiOutlineBell,
 } from "react-icons/ai";
 import { BsShieldCheck, BsHeart, BsHeartFill, BsStarFill, BsStar } from "react-icons/bs";
 import { FiBookOpen } from "react-icons/fi";
 import BackLink from "@/components/common/BackLink";
-import AuthService from "@/services/auth.service";
 import ContactModal from "@/components/shared/ContactModal";
 import TeacherEnquiryButton from "@/components/shared/TeacherEnquiryButton";
 import MentorEnquiryStatus from "@/components/shared/MentorEnquiryStatus";
@@ -512,23 +512,7 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
           </span>
         </Link>
 
-        <div className="flex items-center gap-2 ml-auto">
-          <button className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors">
-            <AiOutlineBell className="w-4 h-4" />
-          </button>
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-            style={{ background: NAVY }}
-          >
-            S
-          </div>
-          <button
-            onClick={() => AuthService.logout()}
-            className="hidden sm:flex px-3 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 border border-gray-200 transition-all"
-          >
-            Logout
-          </button>
-        </div>
+        <AccountActions className="ml-auto" />
       </div>
     </nav>
   );

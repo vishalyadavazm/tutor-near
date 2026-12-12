@@ -9,6 +9,7 @@ import {
   AiOutlineUser,
 } from "react-icons/ai";
 import type { StudentPost } from "@/services/student.service";
+import AccountActions from "@/components/common/AccountActions";
 
 const NAVY = "#15213D";
 
@@ -61,7 +62,7 @@ export default function JobPostDetailsModal({
         aria-labelledby="job-post-modal-title"
         className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-white px-5 py-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
               Job post #{post.id}
@@ -70,6 +71,7 @@ export default function JobPostDetailsModal({
               Post details
             </h2>
           </div>
+          <AccountActions className="ml-auto" />
           <button
             type="button"
             onClick={onClose}

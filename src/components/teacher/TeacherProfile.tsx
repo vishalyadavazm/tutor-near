@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import { notifySuccess } from "@/lib/notifications";
 
 import Select from "@/components/ui/Select";
@@ -29,7 +31,6 @@ import {
 } from "react-icons/bs";
 import { FiBookOpen, FiZap } from "react-icons/fi";
 import { MdOutlineSchool, MdOutlineWork } from "react-icons/md";
-import AuthService from "@/services/auth.service";
 import mentorService, {
   CourseOption,
   QualificationOption,
@@ -507,6 +508,7 @@ export default function TeacherProfile() {
         await mentorService.createProfile(payload);
       }
       notifySuccess("Profile saved successfully.", "profile-save");
+      window.dispatchEvent(new Event("account-profile-updated"));
       router.push("/dashboard");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save profile.");
@@ -563,12 +565,7 @@ export default function TeacherProfile() {
               )}
             </button>
 
-            <button
-              onClick={() => AuthService.logout()}
-              className="hidden sm:flex px-3 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 border border-gray-200 transition-all"
-            >
-              Logout
-            </button>
+            <AccountActions disabled={saving} />
           </div>
         </div>
       </nav>

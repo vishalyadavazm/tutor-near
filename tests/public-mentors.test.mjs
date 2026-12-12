@@ -94,6 +94,7 @@ async function renderHomepage({ authenticated = false, mentors = [mentor], error
   vm.runInNewContext(homeCode, {
     exports, AbortController, URLSearchParams,
     require(name) {
+      if (name === "@/components/common/AccountActions") return () => null;
       if (name === "react") return {
         ...React,
         useState(initial) {

@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -7,13 +9,11 @@ import {
   FiCheck,
   FiEdit2,
   FiGrid,
-  FiLogOut,
   FiMapPin,
   FiSearch,
   FiUser,
 } from "react-icons/fi";
 import { BsShieldCheck } from "react-icons/bs";
-import AuthService from "@/services/auth.service";
 import {
   BrowseTestSeriesLink,
   MyTestSeriesLink,
@@ -165,25 +165,7 @@ export default function TeacherDashboard() {
           <div className="hidden sm:block">
             <MyTestSeriesLink />
           </div>
-          <Link
-            href="/profile"
-            aria-label="My profile"
-            className="flex items-center gap-2 rounded-lg p-1 hover:bg-gray-50"
-          >
-            <Avatar name={name} photo={profile?.profile_pic} />
-            <span className="hidden max-w-40 truncate text-sm font-medium text-brand-navy md:block">
-              {name}
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => AuthService.logout()}
-            className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:border-red-200 hover:text-red-600"
-          >
-            <FiLogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Logout</span>
-            <span className="sr-only sm:hidden">Logout</span>
-          </button>
+          <AccountActions />
         </nav>
       </header>
 

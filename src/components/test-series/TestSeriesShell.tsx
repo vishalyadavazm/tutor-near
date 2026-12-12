@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { getRole, subscribeToRoleChanges } from "@/utils/auth";
 import { usePermissions } from "./PermissionsProvider";
+import AccountActions from "@/components/common/AccountActions";
 
 export default function TestSeriesShell({ children }: { children: ReactNode }) {
   const access = usePermissions();
@@ -80,12 +81,7 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
           >
             Dashboard
           </Link>
-          <Link
-            href="/profile"
-            className="text-sm font-medium text-gray-600 hover:text-brand-orange"
-          >
-            My profile
-          </Link>
+          <AccountActions />
         </nav>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</div>

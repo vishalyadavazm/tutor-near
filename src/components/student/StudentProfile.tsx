@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import { notifySuccess } from "@/lib/notifications";
 
 import Select from "@/components/ui/Select";
@@ -23,7 +25,6 @@ import {
 import { BsLightbulb } from "react-icons/bs";
 import { FiBookOpen, FiZap } from "react-icons/fi";
 import { MdOutlineSchool } from "react-icons/md";
-import AuthService from "@/services/auth.service";
 import studentService, { StudentProfileRecord } from "@/services/student.service";
 import mentorService, { QualificationOption } from "@/services/mentor.service";
 
@@ -325,6 +326,7 @@ export default function StudentProfile() {
         await studentService.createProfile(payload);
       }
       notifySuccess("Profile saved successfully.", "profile-save");
+      window.dispatchEvent(new Event("account-profile-updated"));
       router.push("/student");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save profile.");
@@ -338,7 +340,7 @@ export default function StudentProfile() {
 
       {/* ── Topbar ── */}
       <nav className="bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="max-w-[1400px] mx-auto px-5 h-16 flex items-center gap-4">
+        <div className="max-w-[1400px] mx-auto px-5 min-h-16 py-3 flex flex-wrap items-center gap-3">
           <Link href="/student" className="flex items-center gap-2.5 shrink-0">
             <div
               className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
@@ -357,7 +359,7 @@ export default function StudentProfile() {
           <div className="flex-1" />
 
           {/* Right */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleSave}
               disabled={saving}
@@ -380,12 +382,7 @@ export default function StudentProfile() {
               )}
             </button>
 
-            <button
-              onClick={() => AuthService.logout()}
-              className="hidden sm:flex px-3 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 border border-gray-200 transition-all"
-            >
-              Logout
-            </button>
+            <AccountActions disabled={saving} />
           </div>
         </div>
       </nav>

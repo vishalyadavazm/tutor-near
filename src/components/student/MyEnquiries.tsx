@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import BackLink from "@/components/common/BackLink";
 import ListPagination from "@/components/common/ListPagination";
+import AccountHeader from "@/components/common/AccountHeader";
 import EnquiryStatusBadge from "@/components/admin/EnquiryStatusBadge";
 import enquiryService, { type EnquiryRecord } from "@/services/enquiry.service";
 
@@ -27,7 +28,7 @@ export default function MyEnquiries() {
     }
     void load(); return () => controller.abort();
   }, [page, revision]);
-  return <main className="min-h-screen bg-gray-50"><div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+  return <main className="min-h-screen bg-gray-50"><AccountHeader /><div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
     <BackLink href="/student">Find tutors</BackLink>
     <div className="my-6 flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-brand-navy">My enquiries</h1><p className="mt-2 text-sm text-gray-500">Track the enquiries you have sent to TutorNear.</p></div><button type="button" disabled={loading} onClick={() => setRevision((value) => value + 1)} className="text-sm font-semibold text-brand-orange disabled:opacity-50">Refresh</button></div>
     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white" aria-busy={loading}>

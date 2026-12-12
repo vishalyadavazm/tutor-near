@@ -13,6 +13,7 @@ import {
 } from "@/lib/exam-session";
 import { QuestionImage } from "./QuestionEditor";
 import { ErrorNote, TestModal } from "./TestUI";
+import AccountActions from "@/components/common/AccountActions";
 
 const button =
   "inline-flex min-h-10 items-center justify-center border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
@@ -242,6 +243,7 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <AccountActions disabled={busy} />
           <div className="border border-white/20 bg-white/5 px-3 py-1.5 text-center">
             <p className="text-[10px] uppercase tracking-wide text-blue-100">
               Time left

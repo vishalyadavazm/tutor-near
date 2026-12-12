@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { FiArrowRight, FiBookOpen, FiCheck, FiChevronDown, FiMapPin, FiMenu, FiX } from "react-icons/fi";
@@ -178,7 +180,7 @@ export default function HomePage() {
           <Brand />
           <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">{NAV_LINKS.map((link) => <a key={link.href} href={link.href} className="text-sm font-medium text-slate-600 transition-colors hover:text-brand-orange">{link.label}</a>)}</nav>
           <div className="flex items-center gap-3 sm:gap-5">
-            {isLoggedIn ? <><Link href="/profile" className="text-sm font-semibold hover:text-brand-orange">My profile</Link><button type="button" onClick={() => AuthService.logout()} className="hidden rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 sm:block">Logout</button></> : <><Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-orange">Sign in</Link><Link href="/register?role=student" className={`${PRIMARY_LINK} hidden sm:inline-flex`}>Get started<FiArrowRight aria-hidden="true" /></Link></>}
+            {isLoggedIn ? <AccountActions /> : <><Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-brand-orange">Sign in</Link><Link href="/register?role=student" className={`${PRIMARY_LINK} hidden sm:inline-flex`}>Get started<FiArrowRight aria-hidden="true" /></Link></>}
             <button type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 lg:hidden">{menuOpen ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}</button>
           </div>
         </div>

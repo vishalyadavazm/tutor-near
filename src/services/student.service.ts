@@ -110,6 +110,7 @@ function extractErrorMessage(error: unknown, fallback: string): string {
 }
 
 class StudentService {
+  private myProfileSession: string | null = null;
   private myProfileRequest: Promise<{
     profile: StudentProfileRecord | null;
     basicUser: StudentProfileBasicUser | null;
@@ -168,6 +169,11 @@ class StudentService {
    * instead of a list — this fetches that in one call so the create form can prefill name/email.
    */
   getMyProfile(): Promise<{ profile: StudentProfileRecord | null; basicUser: StudentProfileBasicUser | null }> {
+    const session = typeof window === "undefined" ? null : window.localStorage.getItem("authSessionId");
+    if (session !== this.myProfileSession) {
+      this.myProfileRequest = null;
+      this.myProfileSession = session;
+    }
     if (!this.myProfileRequest) {
       this.myProfileRequest = api
         .get<{ data: StudentProfileRecord[] | { id: null; user: StudentProfileBasicUser } }>(
@@ -181,7 +187,7 @@ class StudentService {
           return { profile: null, basicUser: data?.user ?? null };
         })
         .finally(() => {
-          this.myProfileRequest = null;
+          if (this.myProfileSession === session) this.myProfileRequest = null;
         });
     }
     return this.myProfileRequest;

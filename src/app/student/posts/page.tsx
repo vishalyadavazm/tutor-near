@@ -5,6 +5,7 @@ import Select from "@/components/ui/Select";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BackLink from "@/components/common/BackLink";
+import AccountActions from "@/components/common/AccountActions";
 import JobPostListItem from "@/components/student/JobPostListItem";
 import JobPostDetailsModal from "@/components/student/JobPostDetailsModal";
 import StudentJobPostCreator from "@/components/student/StudentJobPostCreator";
@@ -89,6 +90,7 @@ export default function StudentPostsPage() {
               </span>
             </span>
           </Link>
+          <AccountActions className="ml-auto" />
         </div>
       </header>
 

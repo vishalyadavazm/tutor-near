@@ -211,6 +211,7 @@ function extractErrorMessage(error: unknown, fallback: string): string {
 }
 
 class MentorService {
+  private myProfileSession: string | null = null;
   private myProfileRequest: Promise<{
     profile: MentorProfileRecord | null;
     basicUser: MentorProfileBasicUser | null;
@@ -394,6 +395,11 @@ class MentorService {
    * instead of a list — this fetches that in one call so the create form can prefill name/email.
    */
   getMyProfile(): Promise<{ profile: MentorProfileRecord | null; basicUser: MentorProfileBasicUser | null }> {
+    const session = typeof window === "undefined" ? null : window.localStorage.getItem("authSessionId");
+    if (session !== this.myProfileSession) {
+      this.myProfileRequest = null;
+      this.myProfileSession = session;
+    }
     if (!this.myProfileRequest) {
       this.myProfileRequest = api
         .get<{ data: MentorProfileRecord[] | { id: null; user: MentorProfileBasicUser } }>(
@@ -407,7 +413,7 @@ class MentorService {
           return { profile: null, basicUser: data?.user ?? null };
         })
         .finally(() => {
-          this.myProfileRequest = null;
+          if (this.myProfileSession === session) this.myProfileRequest = null;
         });
     }
     return this.myProfileRequest;

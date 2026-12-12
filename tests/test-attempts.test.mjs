@@ -359,6 +359,7 @@ function harness(
     require(name) {
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return jsxRuntime;
+      if (name === "@/components/common/AccountActions") return () => null;
       if (name === "next/link") return Link;
       if (name === "next/navigation")
         return {

@@ -1,5 +1,7 @@
 "use client";
 
+import AccountActions from "@/components/common/AccountActions";
+
 import ListPagination from "@/components/common/ListPagination";
 
 import { notifySuccess } from "@/lib/notifications";
@@ -27,7 +29,6 @@ import {
 } from "react-icons/bs";
 import { FiChevronDown } from "react-icons/fi";
 import { MdOutlineWork } from "react-icons/md";
-import AuthService from "@/services/auth.service";
 import { TestSeriesLink } from "@/components/test-series/TestLinks";
 import { StudentTestSeriesEntry } from "@/components/test-series/StudentTests";
 import ContactModal from "@/components/shared/ContactModal";
@@ -43,11 +44,10 @@ import {
   type MentorSearchField,
   type MentorSort,
 } from "@/lib/mentor-directory";
-import studentService, { StudentPost, StudentProfileRecord, StudentProfileBasicUser } from "@/services/student.service";
+import studentService, { StudentPost, StudentProfileRecord } from "@/services/student.service";
 import {
   DisplayTeacher,
   formatExperience,
-  getInitials,
   toDisplayTeacherFromDirectory,
 } from "@/utils/teacherDisplay";
 import { getIsTeacherSnapshot, subscribeToRoleChanges } from "@/utils/auth";
@@ -498,9 +498,7 @@ export default function StudentHome({
   const mobileFiltersRef = useRef<HTMLDivElement>(null);
   const [contactTeacher, setContactTeacher] = useState<DisplayTeacher | null>(null);
   const [myProfile, setMyProfile] = useState<StudentProfileRecord | null>(null);
-  const [basicUser, setBasicUser] = useState<StudentProfileBasicUser | null>(null);
   const [myProfileLoading, setMyProfileLoading] = useState(true);
-  const [profileImageFailed, setProfileImageFailed] = useState(false);
   const isTeacher = useSyncExternalStore(
     subscribeToRoleChanges,
     getIsTeacherSnapshot,
@@ -555,12 +553,10 @@ export default function StudentHome({
         const account = await studentService.getMyProfile();
         if (!cancelled) {
           setMyProfile(account.profile);
-          setBasicUser(account.basicUser);
         }
       } catch {
         if (!cancelled) {
           setMyProfile(null);
-          setBasicUser(null);
         }
       } finally {
         if (!cancelled) setMyProfileLoading(false);
@@ -729,13 +725,6 @@ export default function StudentHome({
   );
 
   const studentCompletionPct = computeStudentCompletion(myProfile);
-  const studentUser = myProfile?.user ?? basicUser;
-  const studentName =
-    [studentUser?.first_name, studentUser?.last_name].filter(Boolean).join(" ").trim() ||
-    (studentUser && "name" in studentUser ? studentUser.name : "") ||
-    studentUser?.email ||
-    "Student";
-  const studentInitials = getInitials(studentName);
   const profileBanner =
     !myProfileLoading && !bannerDismissed && studentCompletionPct < 100 ? (
       <div
@@ -860,36 +849,7 @@ export default function StudentHome({
             <Link href="/student/enquiries" aria-label="My enquiries" title="My enquiries" className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50">
               <AiOutlineMessage className="h-4.5 w-4.5" />
             </Link>
-            <Link
-              href="/profile"
-              className="flex min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1 pr-2 transition-colors hover:border-orange-200 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8621A] focus-visible:ring-offset-2"
-              title="My Profile"
-              aria-label={`My profile: ${studentName}`}
-            >
-              <span
-                className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white ring-1 ring-black/5"
-                style={{ background: NAVY }}
-              >
-                {studentInitials}
-                {myProfile?.profile_pic && !profileImageFailed && (
-                  <img
-                    src={myProfile.profile_pic}
-                    alt=""
-                    onError={() => setProfileImageFailed(true)}
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                )}
-              </span>
-              <span className="hidden max-w-[140px] truncate text-sm font-semibold text-[#15213D] sm:inline">
-                {myProfileLoading ? "Loading…" : studentName}
-              </span>
-            </Link>
-            <button
-              onClick={() => AuthService.logout()}
-              className="rounded-xl border border-gray-200 bg-white px-2.5 py-2 text-xs font-medium text-gray-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 sm:px-3"
-            >
-              Logout
-            </button>
+            <AccountActions />
           </div>
         </div>
       </nav>
