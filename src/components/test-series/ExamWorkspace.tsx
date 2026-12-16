@@ -71,11 +71,9 @@ export interface ExamWorkspaceProps {
   canSubmit: boolean;
   answerError: string;
   submitError: string;
-  uiError: string;
   confirm: boolean;
   dialog: "instructions" | "paper" | "palette" | null;
   fontSize: number;
-  fullscreen: boolean;
   onGo: (index: number) => void;
   onSelect: (option: number) => void;
   onSaveNext: () => void;
@@ -87,7 +85,6 @@ export interface ExamWorkspaceProps {
   onDiscard: () => void;
   onDialog: (dialog: ExamWorkspaceProps["dialog"]) => void;
   onFont: (change: number) => void;
-  onFullscreen: () => void;
   onExit: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
@@ -270,13 +267,9 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
               {remaining == null ? "No time limit" : formatRemaining(remaining)}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={props.onFullscreen}
-            className="hidden border border-white/30 px-3 py-2 text-xs hover:bg-white/10 sm:inline-flex"
-          >
-            {props.fullscreen ? "Exit fullscreen" : "Full screen"}
-          </button>
+          <span className="border border-white/30 px-3 py-2 text-xs text-blue-100">
+            Full screen required
+          </span>
         </div>
       </header>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-[#f8fafc] px-4 py-2 text-xs sm:px-6">
@@ -370,9 +363,7 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
             key={question?.id}
             className="min-h-64 flex-1 overflow-y-auto px-5 py-6 sm:px-7"
           >
-            <ErrorNote
-              message={props.uiError || props.submitError || props.answerError}
-            />
+            <ErrorNote message={props.submitError || props.answerError} />
             {pending && !saving && !submitting && (
               <div className="mb-5 flex flex-wrap gap-2">
                 <button

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import {
   attemptFinished,
@@ -26,6 +32,8 @@ import {
 } from "@/lib/exam-session";
 import ExamWorkspace, { type ExamWorkspaceProps } from "./ExamWorkspace";
 import AttemptResult from "./AttemptResult";
+import FullscreenGate from "./FullscreenGate";
+import { createExamFocusMonitor } from "@/lib/exam-focus";
 
 function Player({ id }: { id: number }) {
   const access = usePermissions();
@@ -55,10 +63,19 @@ function Player({ id }: { id: number }) {
   });
   const [dialog, setDialog] = useState<ExamWorkspaceProps["dialog"]>(null);
   const [fontSize, setFontSize] = useState(17);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [uiError, setUiError] = useState("");
   const navigationLoaded = useRef(false);
-  const ownsFullscreen = useRef(false);
+  const [focus] = useState(() =>
+    createExamFocusMonitor(
+      access.account?.id
+        ? `tutornear:exam-focus:${access.account.id}:${id}`
+        : undefined,
+    ),
+  );
+  const focusState = useSyncExternalStore(
+    focus.subscribe,
+    focus.getSnapshot,
+    focus.getServerSnapshot,
+  );
   const [writer] = useState(() =>
     createAttemptWriter({ save: saveAttemptAnswer, submit: submitAttempt }),
   );
@@ -72,6 +89,7 @@ function Player({ id }: { id: number }) {
   const finished = !!attempt && attemptFinished(attempt);
   const remaining = secondsRemaining(anchor.seconds, anchor.at, now);
   const expired = !finished && remaining === 0;
+  const focusActive = !!attempt && !finished && !loading && !error;
 
   const apply = useCallback(
     (value: TestAttempt) => {
@@ -143,19 +161,9 @@ function Player({ id }: { id: number }) {
   }, [attempt, userId, id, navigation, index]);
 
   useEffect(() => {
-    const changed = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", changed);
-    return () => {
-      document.removeEventListener("fullscreenchange", changed);
-      if (ownsFullscreen.current && document.fullscreenElement)
-        void document.exitFullscreen?.().catch(() => {});
-    };
-  }, []);
-
-  useEffect(() => {
-    if (finished && ownsFullscreen.current && document.fullscreenElement)
-      void document.exitFullscreen?.().catch(() => {});
-  }, [finished]);
+    focus.mount({ active: focusActive, release: finished || !!error });
+    return () => focus.unmount();
+  }, [focus, focusActive, finished, error]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -226,6 +234,7 @@ function Player({ id }: { id: number }) {
         !attempt ||
         attemptFinished(attempt) ||
         (!automatic && (pending || saveLock.current)) ||
+        (!automatic && !focus.canInteract()) ||
         (!automatic && !canSubmit)
       )
         return;
@@ -250,7 +259,7 @@ function Player({ id }: { id: number }) {
         setSubmitting(false);
       }
     },
-    [attempt, pending, canSubmit, writer, id, apply],
+    [attempt, pending, canSubmit, writer, id, apply, focus],
   );
 
   useEffect(() => {
@@ -267,6 +276,7 @@ function Player({ id }: { id: number }) {
       expired ||
       saveLock.current ||
       submitLock.current ||
+      !focus.canInteract() ||
       !canSave
     )
       return;
@@ -340,6 +350,7 @@ function Player({ id }: { id: number }) {
   const blocked = saving || submitting || !!pending;
   function go(position: number) {
     if (
+      (!finished && !focus.canInteract()) ||
       blocked ||
       saveLock.current ||
       submitLock.current ||
@@ -356,6 +367,7 @@ function Player({ id }: { id: number }) {
   }
   function moveNext(review: boolean) {
     if (
+      !focus.canInteract() ||
       blocked ||
       saveLock.current ||
       submitLock.current ||
@@ -372,20 +384,6 @@ function Player({ id }: { id: number }) {
     }));
     if (index < attempt!.questions.length - 1) go(index + 1);
   }
-  async function toggleFullscreen() {
-    setUiError("");
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else {
-        if (!document.documentElement.requestFullscreen)
-          throw new Error("Full screen is unavailable in this browser.");
-        await document.documentElement.requestFullscreen();
-        ownsFullscreen.current = true;
-      }
-    } catch (error) {
-      setUiError(errorText(error));
-    }
-  }
   if (finished)
     return (
       <AttemptResult
@@ -395,6 +393,26 @@ function Player({ id }: { id: number }) {
         celebrate={celebrate}
         catalogHref={routes.catalog}
         attemptsHref={routes.attempts}
+      />
+    );
+  if (!focusState.ready || !focus.canInteract())
+    return (
+      <FullscreenGate
+        title={attempt.test_series.name}
+        focus={focusState}
+        remaining={remaining}
+        attemptsHref={routes.attempts}
+        pending={blocked}
+        message={answerError || submitError}
+        onEnter={() => void focus.enter()}
+        onExit={(event) => {
+          if (blocked) {
+            event.preventDefault();
+            setAnswerError(
+              "Return to full screen to save or discard your pending answer before leaving.",
+            );
+          }
+        }}
       />
     );
   return (
@@ -412,11 +430,9 @@ function Player({ id }: { id: number }) {
       canSubmit={canSubmit}
       answerError={answerError}
       submitError={submitError}
-      uiError={uiError}
       confirm={confirm}
       dialog={dialog}
       fontSize={fontSize}
-      fullscreen={fullscreen}
       onGo={go}
       onSelect={(option) => {
         if (!blocked && !expired && canSave && question)
@@ -443,7 +459,6 @@ function Player({ id }: { id: number }) {
       onFont={(change) =>
         setFontSize((value) => Math.min(23, Math.max(15, value + change)))
       }
-      onFullscreen={() => void toggleFullscreen()}
       onExit={(event) => {
         if (blocked) {
           event.preventDefault();

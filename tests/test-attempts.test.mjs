@@ -10,6 +10,7 @@ import { API } from "../src/constants/api.ts";
 import { permitted, ownsTest } from "../src/lib/test-series.ts";
 import * as attemptHelpers from "../src/lib/test-attempt.ts";
 import * as examHelpers from "../src/lib/exam-session.ts";
+import { examBrowser } from "./helpers/exam-browser.mjs";
 
 const student = {
   id: 8,
@@ -289,6 +290,7 @@ function harness(
   const state = [];
   const queued = new Map();
   const timers = new Set();
+  const browser = examBrowser({ storage });
   const navigations = [];
   let cursor = 0;
   let clock = 1000;
@@ -299,6 +301,7 @@ function harness(
     a.every((value, i) => value === b[i]);
   const react = {
     ...React,
+    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot(); },
     useState(initial) {
       const i = cursor++;
       if (!(i in state))
@@ -357,10 +360,7 @@ function harness(
       }
     },
     window: {
-      localStorage: {
-        getItem: (key) => storage.get(key) ?? null,
-        setItem: (key, value) => storage.set(key, value),
-      },
+      ...browser.window,
       setInterval(fn) {
         timers.add(fn);
         return fn;
@@ -368,10 +368,8 @@ function harness(
       clearInterval(fn) {
         timers.delete(fn);
       },
-      addEventListener() {},
-      removeEventListener() {},
     },
-    document: { addEventListener() {}, removeEventListener() {} },
+    document: browser.document,
     require(name) {
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return jsxRuntime;
@@ -390,7 +388,15 @@ function harness(
       if (name === "@/lib/test-attempt") return attemptHelpers;
       if (name === "@/lib/test-series") return { ownsTest };
       if (name === "@/lib/exam-session") return examHelpers;
-      if (name === "./ExamWorkspace" || name === "./AttemptResult") {
+      if (name === "@/lib/exam-focus") {
+        if (!loaded.has(name)) {
+          const exports = {};
+          vm.runInNewContext(code("../src/lib/exam-focus.ts"), { ...context, exports });
+          loaded.set(name, exports);
+        }
+        return loaded.get(name);
+      }
+      if (name === "./ExamWorkspace" || name === "./AttemptResult" || name === "./FullscreenGate") {
         if (!loaded.has(name)) {
           const exports = {};
           vm.runInNewContext(
@@ -451,6 +457,7 @@ function harness(
     exports,
     navigations,
     storage,
+    browser,
     render,
     html() {
       return renderToStaticMarkup(render());
@@ -617,6 +624,7 @@ test("starting from a public test opens the returned attempt ID and repeated cli
   );
   button.props.onClick();
   button.props.onClick();
+  await view.settle();
   assert.equal(calls, 1);
   release();
   await view.settle();
@@ -677,6 +685,81 @@ test("resuming restores saved selections without showing answer keys, even if th
   assert.match(html, /checked=""/);
   assert.doesNotMatch(html, /PRIVATE EXPLANATION|Correct answer/);
   assert.match(html, /02:00/);
+});
+
+test("unsupported or denied fullscreen never starts an attempt; failed API calls release fullscreen", async () => {
+  for (const reason of ["unsupported", "denied", "api"]) {
+    let starts = 0;
+    const view = harness("../src/components/test-series/AttemptButton.tsx", {
+      props: { series },
+      api: { startAttempt: async () => {
+        starts += 1;
+        assert.equal(view.browser.document.fullscreenElement, view.browser.document.documentElement);
+        throw new Error("Backend unavailable");
+      } },
+    });
+    await view.browser.document.exitFullscreen();
+    if (reason === "unsupported") view.browser.document.fullscreenEnabled = false;
+    if (reason === "denied") view.browser.document.documentElement.requestFullscreen = async () => { throw new Error("denied"); };
+    find(view.render(), (node) => node.type === "button").props.onClick();
+    find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test").props.onClick();
+    await view.settle();
+    assert.equal(starts, reason === "api" ? 1 : 0);
+    assert.match(view.html(), reason === "api" ? /Backend unavailable/ : reason === "unsupported" ? /cannot run full-screen/ : /Full screen was blocked/);
+    assert.equal(view.browser.document.fullscreenElement, null);
+    assert.deepEqual(view.navigations, []);
+  }
+});
+
+test("direct attempts hide questions until fullscreen and focus interruptions block stale answer handlers", async () => {
+  let saves = 0;
+  const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+    props: { id: 340 },
+    api: { saveAttemptAnswer: async () => { saves += 1; return { status: "saved", remaining_seconds: 90 }; } },
+  });
+  await view.browser.document.exitFullscreen();
+  await view.settle();
+  assert.match(view.html(), /Full-screen test/);
+  assert.doesNotMatch(view.html(), /Which are prime|type="checkbox"/);
+  find(view.render(), (node) => node.type === "button").props.onClick();
+  await view.settle();
+  assert.match(view.html(), /Which are prime/);
+  const staleInput = find(view.render(), (node) => node.type === "input");
+  view.browser.focus(false);
+  staleInput.props.onChange();
+  await view.settle();
+  assert.equal(saves, 0);
+  assert.match(view.html(), /test was locked/);
+  assert.doesNotMatch(view.html(), /Which are prime/);
+  await view.tick(30);
+  assert.match(view.html(), /01:30/);
+  view.browser.focus(true);
+  await view.settle();
+  assert.doesNotMatch(view.html(), /Which are prime/);
+  find(view.render(), (node) => node.type === "button").props.onClick();
+  await view.settle();
+  assert.match(view.html(), /Which are prime/);
+  assert.match(view.html(), /checked=""/);
+  assert.match(view.html(), /01:30/);
+});
+
+test("timer expiry still submits exactly once while a test is locked and releases fullscreen on result", async () => {
+  let submits = 0;
+  const view = harness("../src/components/test-series/AttemptPlayer.tsx", {
+    props: { id: 340 },
+    api: { submitAttempt: async () => { submits += 1; return finished; } },
+  });
+  await view.settle();
+  view.browser.visible(false);
+  view.browser.focus(false);
+  await view.settle();
+  assert.doesNotMatch(view.html(), /Which are prime/);
+  await view.tick(121);
+  assert.equal(submits, 1);
+  assert.match(view.html(), /PRIVATE EXPLANATION/);
+  assert.equal(view.browser.document.fullscreenElement, null);
+  await view.tick(20);
+  assert.equal(submits, 1);
 });
 test("a failed save retains the student's choice, blocks manual submit, and can retry successfully", async () => {
   let failed = true;

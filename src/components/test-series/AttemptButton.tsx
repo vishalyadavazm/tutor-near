@@ -6,6 +6,7 @@ import { startAttempt } from "@/services/test-attempt.service";
 import type { TestSeries } from "@/lib/test-series";
 import { ownsTest } from "@/lib/test-series";
 import { attemptFinished, attemptRoutes } from "@/lib/test-attempt";
+import { requestExamFullscreen, releaseExamFullscreen } from "@/lib/exam-focus";
 import { usePermissions } from "./PermissionsProvider";
 import { ErrorNote, errorText, primary, secondary, TestModal } from "./TestUI";
 
@@ -56,7 +57,9 @@ export default function AttemptButton({
     lock.current = true;
     setBusy(true);
     setError("");
+    let transferFullscreen = false;
     try {
+      await requestExamFullscreen();
       const attempt = await startAttempt(series.id);
       if (attempt.user.id !== access.account?.id)
         throw new Error(
@@ -73,10 +76,12 @@ export default function AttemptButton({
       router.push(
         `${attemptRoutes(access.account?.profile_type).attempts}/${attempt.id}`,
       );
+      transferFullscreen = true;
       setConfirm(false);
     } catch (error) {
       setError(errorText(error));
     } finally {
+      if (!transferFullscreen) await releaseExamFullscreen();
       lock.current = false;
       setBusy(false);
     }
@@ -168,6 +173,13 @@ export default function AttemptButton({
                   : "Your first attempt counts toward the leaderboard. Later attempts are for practice and do not change your rank. You can resume an unfinished attempt while time remains."}
               </p>
             </>
+          )}
+          {!previous && (
+            <p className="mt-3 rounded-lg bg-orange-50 p-3 text-sm leading-6 text-orange-800">
+              Full screen is required. Leaving full screen or switching away
+              locks the questions. Your timer continues until the test is
+              submitted.
+            </p>
           )}
           <ErrorNote message={error} />
           <div className="mt-5 flex flex-wrap justify-end gap-3">
