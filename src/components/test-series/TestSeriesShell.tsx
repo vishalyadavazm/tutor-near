@@ -25,64 +25,63 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
   const student = role === "student";
   const participant = student || role === "teacher";
   const routes = attemptRoutes(role ?? undefined);
-  const pathname = usePathname();
-  if (
-    /^\/(?:student\/)?test-series\/attempts\/\d+$/.test(
-      pathname.replace(/\/+$/, ""),
-    )
-  )
+  const pathname = usePathname().replace(/\/+$/, "");
+  if (/^\/(?:student\/)?test-series\/attempts\/\d+$/.test(pathname))
     return <>{children}</>;
+
+  const links = [
+    {
+      href: student ? "/student/test-series" : "/test-series",
+      label: role === "teacher" ? "Browse all tests" : "Test series",
+      active:
+        ["/test-series", "/student/test-series"].includes(pathname) ||
+        /^\/test-series\/\d+$/.test(pathname),
+    },
+    ...(role === "teacher" && access.can("test_series", "read")
+      ? [{ href: "/test-series/mine", label: "My test series" }]
+      : []),
+    ...(participant && access.can("test_attempt", "read")
+      ? [{ href: routes.attempts, label: "My attempts" }]
+      : []),
+    { href: "/test-series/saved", label: "Saved tests" },
+    { href: "/test-series/feedback", label: "Test feedback" },
+    ...(!student &&
+    (access.can("test_category", "read") ||
+      access.can("test_category", "create"))
+      ? [{ href: "/test-series/categories", label: "Categories" }]
+      : []),
+  ];
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-gray-900">
-      <header className="border-b border-gray-200 bg-white">
-        <nav
-          aria-label="Test Series navigation"
-          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-5 px-4 py-3 sm:px-6"
-        >
-          <Link href={dashboard} className="text-lg font-bold text-brand-navy">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-4 sm:px-6 xl:flex-nowrap">
+          <Link
+            href={dashboard}
+            className="shrink-0 py-4 text-lg font-bold tracking-tight text-brand-navy"
+          >
             Tutor<span className="text-brand-orange">Near</span>
           </Link>
-          <Link
-            href={student ? "/student/test-series" : "/test-series"}
-            className={
-              pathname === "/test-series/mine"
-                ? "text-sm font-medium text-gray-600 hover:text-brand-orange"
-                : "text-sm font-semibold text-brand-orange"
-            }
+          <nav
+            aria-label="Test Series navigation"
+            className="order-last -mx-1 flex w-[calc(100%+0.5rem)] min-w-0 gap-1 overflow-x-auto whitespace-nowrap border-t border-slate-100 py-2 text-sm font-medium xl:order-none xl:mx-0 xl:w-auto xl:flex-1 xl:border-0 xl:py-3 xl:pl-2"
           >
-            {role === "teacher" ? "Browse all tests" : "Test Series"}
-          </Link>
-          {role === "teacher" && access.can("test_series", "read") && (
-            <Link
-              href="/test-series/mine"
-              aria-current={
-                pathname === "/test-series/mine" ? "page" : undefined
-              }
-              className={`text-sm font-medium hover:text-brand-orange ${pathname === "/test-series/mine" ? "text-brand-orange" : "text-gray-600"}`}
-            >
-              My test series
-            </Link>
-          )}
-          {!student &&
-            (access.can("test_category", "read") ||
-              access.can("test_category", "create")) && (
-              <Link
-                href="/test-series/categories"
-                className="text-sm font-medium text-gray-600 hover:text-brand-orange"
-              >
-                Categories
-              </Link>
-            )}
-          {participant && access.can("test_attempt", "read") && (
-            <Link
-              href={routes.attempts}
-              className="text-sm font-medium text-gray-600 hover:text-brand-orange"
-            >
-              My attempts
-            </Link>
-          )}
-          <AccountActions className="ml-auto" />
-        </nav>
+            {links.map((link) => {
+              const active =
+                "active" in link ? link.active : pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`shrink-0 rounded-lg px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-orange ${active ? "bg-orange-50 font-semibold text-brand-orange" : "text-slate-500 hover:bg-slate-50 hover:text-brand-navy"}`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <AccountActions className="ml-auto py-3" />
+        </div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <BackLink href={dashboard} className="mb-4">

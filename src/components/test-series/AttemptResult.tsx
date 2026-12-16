@@ -12,7 +12,7 @@ import {
   FiTarget,
   FiX,
 } from "react-icons/fi";
-import type { TestAttempt } from "@/lib/test-attempt";
+import { isReattempt, type TestAttempt } from "@/lib/test-attempt";
 import { questionContent } from "@/lib/exam-session";
 import { QuestionImage } from "./QuestionEditor";
 import { secondary } from "./TestUI";
@@ -20,6 +20,8 @@ import LeaderboardButton from "./Leaderboard";
 import AccountActions from "@/components/common/AccountActions";
 import BackLink from "@/components/common/BackLink";
 import styles from "./AttemptResult.module.css";
+import ResultExtras from "./ResultExtras";
+import { FeedbackButton } from "./TestFeedback";
 
 const outcomes = {
   correct: {
@@ -192,15 +194,26 @@ export default function AttemptResult({
                     Rank
                   </dt>
                   <dd className="text-lg font-semibold tabular-nums">
-                    {attempt.rank == null
-                      ? "—"
-                      : `${attempt.rank} / ${attempt.total_ranked}`}
+                    {isReattempt(attempt)
+                      ? "Not ranked"
+                      : attempt.rank == null
+                        ? "—"
+                        : `${attempt.rank} / ${attempt.total_ranked}`}
                   </dd>
                 </dl>
               </div>
             </div>
           </div>
         </header>
+        {isReattempt(attempt) && (
+          <p className="mt-4 rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 text-sm text-brand-navy">
+            Practice re-attempt
+            {attempt.attempt_number
+              ? ` · Attempt ${attempt.attempt_number}`
+              : ""}
+            . This score does not change your first-attempt leaderboard rank.
+          </p>
+        )}
         <section
           aria-label="Performance summary"
           className={`${styles.enter} my-5 grid grid-cols-2 gap-3 lg:grid-cols-4`}
@@ -256,6 +269,7 @@ export default function AttemptResult({
             </div>
           ))}
         </section>
+        <ResultExtras attempt={attempt} />
         <section
           id="answer-review"
           aria-labelledby="answer-review-title"
@@ -332,6 +346,12 @@ export default function AttemptResult({
                     </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <FeedbackButton
+                      test={attempt.test_series}
+                      attemptId={attempt.id}
+                      questionId={question.id}
+                      questions={attempt.questions}
+                    />
                     {outcome && (
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${outcome.color}`}

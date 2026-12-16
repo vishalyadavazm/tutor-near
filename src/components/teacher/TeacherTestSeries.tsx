@@ -20,8 +20,7 @@ export default function TeacherTestSeries({
   if (
     access.loading ||
     access.error ||
-    access.account?.profile_type?.trim().toLowerCase() !== "teacher" ||
-    (!access.can("test_series", "create") && !access.can("test_series", "read"))
+    access.account?.profile_type?.trim().toLowerCase() !== "teacher"
   )
     return null;
 
@@ -50,13 +49,21 @@ export default function TeacherTestSeries({
             <p className="mt-1 text-sm text-gray-500">
               {canCreate
                 ? "Manage your own tests or explore published tests from other teachers."
-                : "View your own tests and explore published tests from other teachers."}
+                : canRead
+                  ? "View your own tests and explore published tests from other teachers."
+                  : "Keep your saved tests and feedback in one place."}
             </p>
           </div>
         </div>
         <div
           className={`flex shrink-0 flex-wrap gap-2 ${compact ? "flex-col" : ""}`}
         >
+          <Link href="/test-series/saved" className={secondary}>
+            Saved tests
+          </Link>
+          <Link href="/test-series/feedback" className={secondary}>
+            Test feedback
+          </Link>
           {canRead && (
             <Link href="/test-series" className={secondary}>
               Browse all tests

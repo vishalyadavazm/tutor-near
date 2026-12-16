@@ -32,6 +32,15 @@ export interface TestSeries {
   is_published: boolean;
   is_active: boolean;
   question_count: number;
+  rating_sum?: number;
+  rating_count?: number;
+  average_rating?: number;
+  total_likes?: number;
+  is_liked?: boolean;
+  my_rating?: number | null;
+  is_saved?: boolean;
+  is_attempted?: boolean;
+  my_attempt_count?: number;
   created_by?: TestRef | null;
   created_t?: string;
 }

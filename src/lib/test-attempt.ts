@@ -25,6 +25,9 @@ export interface AttemptQuestion {
 }
 export interface AttemptSummary {
   id: number;
+  attempt_number?: number;
+  is_first_attempt?: boolean;
+  already_attempted?: boolean;
   test_series: TestRef;
   user: TestRef;
   user_name?: string | null;
@@ -51,6 +54,19 @@ export interface TestAttempt extends AttemptSummary {
 export interface SavedAnswer {
   status: "saved";
   remaining_seconds: number | null;
+}
+
+export function isReattempt(
+  attempt: Pick<
+    AttemptSummary,
+    "attempt_number" | "is_first_attempt" | "already_attempted"
+  >,
+): boolean {
+  return (
+    (attempt.attempt_number ?? 1) > 1 ||
+    attempt.is_first_attempt === false ||
+    attempt.already_attempted === true
+  );
 }
 
 export function attemptFinished(

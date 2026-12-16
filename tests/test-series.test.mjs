@@ -505,6 +505,9 @@ function detailComponents() {
             "./StudentTests",
             "./Leaderboard",
             "./AttemptButton",
+            "./TestEngagement",
+            "./TestCreator",
+            "./TestFeedback",
           ].includes(name)
         )
           return {};

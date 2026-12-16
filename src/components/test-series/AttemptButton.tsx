@@ -9,7 +9,15 @@ import { attemptFinished, attemptRoutes } from "@/lib/test-attempt";
 import { usePermissions } from "./PermissionsProvider";
 import { ErrorNote, errorText, primary, secondary, TestModal } from "./TestUI";
 
-export default function AttemptButton({ series }: { series: TestSeries }) {
+export default function AttemptButton({
+  series,
+  className = "",
+  buttonClassName = "",
+}: {
+  series: TestSeries;
+  className?: string;
+  buttonClassName?: string;
+}) {
   const access = usePermissions();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
@@ -74,10 +82,10 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
     }
   }
   return (
-    <div>
+    <div className={className}>
       <button
         type="button"
-        className={primary}
+        className={`${primary} ${buttonClassName}`}
         disabled={
           busy ||
           (previous
@@ -94,7 +102,11 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
           setConfirm(true);
         }}
       >
-        {previous ? "View result" : "Attempt test"}
+        {previous
+          ? "View result"
+          : series.is_attempted
+            ? "Re-attempt test"
+            : "Attempt test"}
       </button>
       {previous && !confirm && (
         <p role="status" className="mt-2 text-xs text-gray-500">
@@ -151,9 +163,9 @@ export default function AttemptButton({ series }: { series: TestSeries }) {
                 select them.
               </p>
               <p className="mt-3 text-sm leading-7 text-gray-600">
-                You can attempt this test once. Resume an unfinished attempt
-                while time remains. If you have already finished, you can view
-                your result.
+                {series.is_attempted
+                  ? "You have already completed this test. A new re-attempt starts a new timer with no answers carried over. It is for practice and will not change your leaderboard rank. An unfinished attempt resumes with its remaining time."
+                  : "Your first attempt counts toward the leaderboard. Later attempts are for practice and do not change your rank. You can resume an unfinished attempt while time remains."}
               </p>
             </>
           )}

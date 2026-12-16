@@ -18,6 +18,8 @@ import { notifySuccess } from "@/lib/notifications";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import LeaderboardButton from "./Leaderboard";
 import AttemptButton from "./AttemptButton";
+import TestEngagement from "./TestEngagement";
+import TestCreator from "./TestCreator";
 import {
   card,
   ConfirmDelete,
@@ -111,6 +113,19 @@ function Tests({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link href="/test-series/saved" className={secondary}>
+            Saved tests
+          </Link>
+          <Link
+            href={
+              basePath.startsWith("/admin/") && access.account?.is_admin
+                ? "/admin/test-feedback"
+                : "/test-series/feedback"
+            }
+            className={secondary}
+          >
+            Test feedback
+          </Link>
           {!mineOnly && teacher && access.can("test_series", "read") && (
             <Link href="/test-series/mine" className={secondary}>
               My test series
@@ -267,6 +282,7 @@ function Tests({
                       <h2 className="text-lg font-semibold text-brand-navy">
                         {series.name}
                       </h2>
+                      <TestCreator creator={series.created_by} className="mt-2" />
                       {series.description && (
                         <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-gray-500">
                           {series.description}
@@ -319,6 +335,9 @@ function Tests({
                             Delete
                           </button>
                         )}
+                      </div>
+                      <div className="mt-4">
+                        <TestEngagement series={series} compact />
                       </div>
                     </article>
                   ))

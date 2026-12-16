@@ -88,6 +88,21 @@ export default function AdminTestLinks() {
   if (access.error) return <PermissionError />;
   const links = [
     {
+      title: "Saved Tests",
+      href: "/test-series/saved",
+      description: "View tests bookmarked to attempt later.",
+      icon: FiBookOpen,
+      show: !!access.account,
+    },
+    {
+      title: "Test Feedback",
+      href: "/admin/test-feedback",
+      description:
+        "Review reports, reply to users, and resolve issues in tests.",
+      icon: FiBookOpen,
+      show: access.account?.is_admin === true,
+    },
+    {
       title: "Permissions",
       href: "/admin/permissions",
       description:

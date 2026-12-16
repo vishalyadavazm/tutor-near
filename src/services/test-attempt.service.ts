@@ -56,7 +56,7 @@ export async function getAttempt(
   return attempt;
 }
 export async function startAttempt(testId: number): Promise<TestAttempt> {
-  // A finished attempt is a normal outcome; open its result without creating another attempt.
+  // The API resumes an unfinished attempt or creates a new practice attempt.
   const response = await api.post<{ data: TestAttempt; attempt_id?: number }>(
     API.TEST_ATTEMPTS,
     { test_series: validId(testId) },
@@ -65,10 +65,19 @@ export async function startAttempt(testId: number): Promise<TestAttempt> {
         status === 200 || status === 201 || status === 409,
     },
   );
-  const attempt =
-    response.status === 409
-      ? await getAttempt(validId(response.data.attempt_id as number))
-      : attemptRecord(response.data.data);
+  let attempt: TestAttempt;
+  if (response.status === 409) {
+    // Older backends can return a completed attempt ID instead of a new attempt.
+    if (
+      !Number.isSafeInteger(response.data.attempt_id) ||
+      (response.data.attempt_id ?? 0) < 1
+    )
+      throw new Error(
+        (response.data as { error?: string }).error ||
+          "Could not start the test, please try again.",
+      );
+    attempt = await getAttempt(validId(response.data.attempt_id as number));
+  } else attempt = attemptRecord(response.data.data);
   if (attempt.test_series.id !== testId)
     throw new Error("The API returned an attempt for a different test.");
   return attempt;
@@ -144,6 +153,7 @@ export async function getLeaderboardPage(
       sort: "-score,id",
       filter: [
         `test_series:eq:${testId}`,
+        "attempt_number:eq:1",
         ...(status ? [`status:eq:${status}`] : []),
       ].join(","),
     },
@@ -154,6 +164,9 @@ export async function getLeaderboardPage(
     !response.data.info ||
     response.data.data.some(
       (item) =>
+        (item.attempt_number !== undefined && item.attempt_number !== 1) ||
+        item.is_first_attempt === false ||
+        item.already_attempted === true ||
         item.test_series?.id !== testId ||
         !item.user?.id ||
         !["submitted", "time_up", "in_progress"].includes(item.status),

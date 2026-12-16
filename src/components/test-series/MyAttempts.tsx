@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { AttemptSummary } from "@/lib/test-attempt";
 import { attemptRoutes } from "@/lib/test-attempt";
+import { isReattempt } from "@/lib/test-attempt";
 import type { TestPage } from "@/lib/test-series";
 import { getMyAttemptPage } from "@/services/test-attempt.service";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
@@ -79,6 +80,9 @@ function Attempts() {
                     {attempt.test_series.name}
                   </h2>
                   <p className="mt-2 text-sm text-gray-500">
+                    {attempt.attempt_number != null
+                      ? `Attempt ${attempt.attempt_number} · `
+                      : ""}
                     {attempt.status === "in_progress"
                       ? "In progress"
                       : attempt.status === "time_up"
@@ -88,6 +92,11 @@ function Attempts() {
                       ? ` · Score ${attempt.score} / ${attempt.total_marks ?? "—"}`
                       : ""}
                   </p>
+                  {isReattempt(attempt) && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Practice re-attempt · Not ranked
+                    </p>
+                  )}
                 </div>
                 {attempt.can_open !== false && (
                   <Link

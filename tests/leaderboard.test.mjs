@@ -114,13 +114,13 @@ test("leaderboard requests are scoped to one test, sorted by score and paginated
         page: 2,
         per_page: 10,
         sort: "-score,id",
-        filter: "test_series:eq:5,status:eq:time_up",
+        filter: "test_series:eq:5,attempt_number:eq:1,status:eq:time_up",
       },
       signal,
     },
   ]);
   await api.getLeaderboardPage(5);
-  assert.equal(calls[1].params.filter, "test_series:eq:5");
+  assert.equal(calls[1].params.filter, "test_series:eq:5,attempt_number:eq:1");
   await assert.rejects(api.getLeaderboardPage(0), /Invalid/);
   await assert.rejects(api.getLeaderboardPage(5, -1), /Invalid/);
   await assert.rejects(api.getLeaderboardPage(5, 1, "invalid"), /Invalid/);
@@ -130,6 +130,11 @@ test("an unexpected attempt for a different test is never shown in a leaderboard
   const api = service(async () => ({
     data: page([{ ...record, test_series: { id: 6, name: "Another test" } }]),
   }));
+  await assert.rejects(api.getLeaderboardPage(5), /Unable to load/);
+});
+
+test("practice re-attempts cannot appear in the first-attempt leaderboard even if the API ignores its filter", async () => {
+  const api = service(async () => ({ data: page([{ ...record, attempt_number: 2, is_first_attempt: false }]) }));
   await assert.rejects(api.getLeaderboardPage(5), /Unable to load/);
 });
 

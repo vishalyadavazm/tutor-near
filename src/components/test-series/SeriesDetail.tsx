@@ -20,6 +20,9 @@ import SeriesForm from "./SeriesForm";
 import { StudentTestOverview } from "./StudentTests";
 import LeaderboardButton from "./Leaderboard";
 import AttemptButton from "./AttemptButton";
+import TestEngagement from "./TestEngagement";
+import { FeedbackButton, SeriesFeedbackButton } from "./TestFeedback";
+import TestCreator from "./TestCreator";
 import {
   card,
   ConfirmDelete,
@@ -387,6 +390,7 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                   <h1 className="text-2xl font-bold text-brand-navy">
                     {series.name}
                   </h1>
+                  <TestCreator creator={series.created_by} className="mt-2" />
                   <p className="mt-3 text-sm text-gray-500">
                     {series.question_count} questions
                     {series.duration_minutes != null
@@ -395,6 +399,10 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {(access.account?.is_admin ||
+                    ownsTest(series, access.email, access.account?.id)) && (
+                    <SeriesFeedbackButton series={series} />
+                  )}
                   {access.account?.profile_type?.trim().toLowerCase() ===
                     "teacher" &&
                     !ownsTest(series, access.email, access.account?.id) && (
@@ -454,6 +462,14 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                 </p>
               )}
               <ErrorNote message={mutationError} />
+              <div className="mt-5">
+                <TestEngagement series={series} />
+              </div>
+              {(series.is_attempted || (series.my_attempt_count ?? 0) > 0) && (
+                <div className="mt-3">
+                  <FeedbackButton test={series} />
+                </div>
+              )}
             </header>
             <Questions
               key={series.id}

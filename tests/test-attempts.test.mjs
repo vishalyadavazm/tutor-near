@@ -152,6 +152,20 @@ test("answers PATCH the attempt ID with question and selected option IDs, includ
   ]);
   await assert.rejects(api.saveAttemptAnswer(0, 9, []), /Invalid/);
 });
+
+test("a modern re-attempt creates a fresh attempt while a concurrent-start conflict preserves the backend message", async () => {
+  const calls = [];
+  const repeated = { ...attempt, id: 341, attempt_number: 2, is_first_attempt: false, already_attempted: true, questions: [{ ...question, selected_options: [] }] };
+  const api = service({ post: async (path, body) => { calls.push([path, plain(body)]); return { status: 201, data: { data: repeated } }; } });
+  const result = await api.startAttempt(5);
+  assert.equal(result.id, 341);
+  assert.equal(result.attempt_number, 2);
+  assert.deepEqual(result.questions[0].selected_options, []);
+  assert.equal(attemptHelpers.isReattempt(result), true);
+  assert.deepEqual(calls, [["/test-series/attempts", { test_series: 5 }]]);
+  const conflict = service({ post: async () => ({ status: 409, data: { error: "Could not start the test, please try again." } }) });
+  await assert.rejects(conflict.startAttempt(5), /Could not start the test, please try again/);
+});
 test("submission preserves server scores, and my attempts never fall back to an unfiltered scorecard", async () => {
   let query;
   const api = service({
@@ -362,6 +376,9 @@ function harness(
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return jsxRuntime;
       if (name === "@/components/common/AccountActions") return () => null;
+      if (name === "./TestEngagement" || name === "./ResultExtras") return () => null;
+      if (name === "./TestCreator") return () => null;
+      if (name === "./TestFeedback") return { FeedbackButton: () => null, SeriesFeedbackButton: () => null };
       if (name === "./AttemptResult.module.css") return { __esModule: true, default: { enter: "result-enter", medal: "result-medal", scoreBar: "result-score", celebration: "result-celebration", confetti: "result-confetti" } };
       if (name === "react-icons/fi") return new Proxy({}, { get: () => () => null });
       if (name === "next/link") return Link;
@@ -801,6 +818,30 @@ test("student attempt screens refuse another user's attempt", async () => {
 });
 
 const teacherTaker = { ...student, profile_type: "Teacher" };
+
+test("re-attempt controls explain ranking and navigate to the new attempt for students and teachers", async () => {
+  for (const account of [student, teacherTaker]) {
+    const view = harness("../src/components/test-series/AttemptButton.tsx", {
+      account,
+      props: { series: { ...series, is_attempted: true, my_attempt_count: 1, created_by: { id: 99 } } },
+      api: { startAttempt: async () => ({ ...attempt, id: 341, attempt_number: 2, already_attempted: true }) },
+    });
+    const button = find(view.render(), (node) => node.type === "button");
+    assert.equal(button.props.children, "Re-attempt test");
+    button.props.onClick();
+    assert.match(view.html(), /will not change your leaderboard rank/);
+    find(view.render(), (node) => node.type === "button" && node.props.children === "Start / resume test").props.onClick();
+    await view.settle();
+    assert.deepEqual(view.navigations, [account.profile_type === "Teacher" ? "/test-series/attempts/341" : "/student/test-series/attempts/341"]);
+  }
+});
+
+test("practice results show the attempt number and remain unranked even if a stale rank is returned", () => {
+  const view = harness("../src/components/test-series/AttemptResult.tsx", { props: { attempt: { ...finished, attempt_number: 2, is_first_attempt: false, rank: 1 }, index: 0, onGo() {} } });
+  assert.match(view.html(), /Not ranked/);
+  assert.match(view.html(), /Attempt 2/);
+  assert.match(view.html(), /does not change your first-attempt leaderboard rank/);
+});
 
 test("teachers can start another teacher's or admin's published test using the teacher attempt route", async () => {
   for (const creator of [{ id: 22, name: "Other teacher" }, { id: 1, name: "Admin" }]) {

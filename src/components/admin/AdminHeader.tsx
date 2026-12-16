@@ -10,6 +10,7 @@ const sections: Record<string, string> = {
   "/admin/permissions": "Permissions",
   "/admin/test-categories": "Test Categories",
   "/admin/test-series": "Test Series",
+  "/admin/test-feedback": "Test feedback",
   "/admin/dashboard": "Administration",
   "/admin/staff": "Staff management",
   "/admin/teachers": "Teacher verification",

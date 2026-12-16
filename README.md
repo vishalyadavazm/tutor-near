@@ -17,6 +17,7 @@ TutorNear is a tutoring marketplace frontend built with Next.js, React, and Type
 - Admin and staff account management
 - Course and qualification reference lists
 - Test categories, draft and published tests, and question editing with image options
+- Practice re-attempts, first-attempt leaderboards, test feedback, permanent ratings, likes and saved tests
 - Admin permissions for Test Series access by profile type
 
 ## Tech Stack
@@ -113,6 +114,9 @@ npm run start
 | `/test-series/attempts` | Teacher with attempt read access | View the teacher's own attempts and results |
 | `/test-series/attempts/[id]` | Teacher with attempt read access | Take or resume a test, or review the result |
 | `/test-series/categories` | Authenticated with category access | View or manage test categories |
+| `/test-series/saved` | Any authenticated user | View and remove own bookmarks; no module permissions needed |
+| `/test-series/feedback` | Any authenticated user | Track own reports and respond to reports on owned tests |
+| `/admin/test-feedback` | Admin | Review, reply, resolve/reject or delete test feedback |
 | `/student/test-series` | Student/parent with test series read access | Browse published tests, including inactive tests |
 | `/student/test-series/attempts` | Student/parent with attempt read access | View own attempts and results |
 | `/student/test-series/attempts/[id]` | Student/parent with attempt read access | Resume a test or review the result |
@@ -142,13 +146,19 @@ Navigation and actions follow `/permission/me`, with ETag revalidation on focus 
 
 Students and parents see a Test Series section on their profile and an entry on their tutor-browsing page. Their catalog filters on `is_published:eq:true` and does not expose teacher management controls. Inactive published tests remain visible with an Inactive label and a disabled attempt button. Opening an unfinished attempt checks the current series status before displaying the exam; completed results remain accessible. Enable `test_series.read` and `test_attempt.create`, `read`, and `update` for the student workflow. The current API grants these by default; Admin can revoke them.
 
-The [Test Attempts API](https://uat-backend.thepolyvalent.in/apidoc#test-attempts) permits one attempt per user per test. Starting resumes an existing unfinished attempt. For a completed attempt, the popup shows "You have already attempted this test" with a View result action instead of redirecting immediately; subsequent clicks open that result without another start request. Answers save per question, empty selections clear an answer, and failed saves stay visible with retry/discard controls. The timer uses server `remaining_seconds`, corrects after saves, and submits on expiry after the active answer request completes. All marks, counts, ranks and explanations come from the server. In-progress attempts never show correct answers or explanations. My Attempts requests only the current user's records using the user ID from `/permission/me`.
+The [Test Attempts API](https://uat-backend.thepolyvalent.in/apidoc#test-attempts) supports unlimited practice re-attempts. Starting resumes an existing unfinished attempt or creates a new attempt with a new timer and no carried-over answers. The start confirmation uses `is_attempted` to explain that re-attempts do not affect rank. My Attempts displays `attempt_number`, and re-attempt workspaces/results are labelled as unranked practice. Legacy 409 responses containing an existing attempt ID still offer View result; newer concurrent-start conflicts show the backend's retry message. Answers save per question, empty selections clear an answer, and failed saves stay visible with retry/discard controls. The timer uses server `remaining_seconds`, corrects after saves, and submits on expiry after the active answer request completes. All marks, counts, ranks and explanations come from the server. In-progress attempts never show correct answers or explanations. My Attempts requests only the current user's records using the user ID from `/permission/me`.
 
 The attempt screen uses a compact computer-based exam layout: question and options, a countdown, section navigation, a five-state question palette, Clear Response, Mark for Review & Next, and Save & Next. Choosing an option still saves immediately; Save & Next confirms the response, clears its review flag, and advances. Review flags, visited questions, and the current position persist on the same device per account and attempt; they are not sent as answers or synced between devices. Section tabs come from `[Section name]` headings in question text, with a single Questions tab for papers without headings. Instructions, a question-only paper preview, text sizing, optional fullscreen, and a section-wise submission summary are available. The layout adapts to mobile with a question-palette popup. The timer and scoring continue to follow the backend; no section timers are inferred.
 
 Each test card, test detail and finished result has a **Leaderboard** action when `test_attempt.read` is enabled. The popup requests `/test-series/attempts` for that test only, sorted by descending score, with backend pagination of 10 entries and status filters. It preserves backend ranks, including ties, and displays negative scores. In-progress attempts have no rank. Candidate emails are omitted from the table. Students can follow a result/resume link only for their own attempt when `can_open` is explicitly true; other candidates' answers are never requested by the leaderboard.
 
-The finished result has a score and rank panel, accuracy calculated from correct and wrong answer counts, and an answer review with a question overview and explanations. A successful submission plays a short confetti and medal animation once; opening an existing result does not replay it. Result animations respect reduced-motion preferences and do not block navigation.
+The finished result has a score and rank panel, accuracy calculated from correct and wrong answer counts, and an answer review with a question overview and explanations. A successful submission plays a short confetti and medal animation once; opening an existing result does not replay it. Result animations respect reduced-motion preferences and do not block navigation. Leaderboard requests always include `attempt_number:eq:1`; practice attempts never receive a displayed rank.
+
+Test cards and details display ratings, likes and save controls from the series metadata. Likes and bookmarks update only the selected test after successful requests. Completing a test enables a permanent 1–5 star rating with an optional review, plus likes; creators cannot rate or like their own tests. Rating/review lists use `/test-series/rating` with backend pagination. There is no GET likes request and no edit/delete rating action.
+
+Saved tests use `/test-series/saved`, including `test_series_detail`, independently of module CRUD permissions. Removing a bookmark uses the saved-record ID; card-level toggles use the test ID. The backend hides tests that later become inactive/unpublished except from the creator. Student/teacher activity links stay available without test-series CRUD grants.
+
+Feedback can be submitted from an in-progress question or finished result, with the actual question and attempt IDs. Reports use `/test-series/feedback`: reporters edit the type/message/question or delete only while open; creators and Admin reply and change status to open/resolved/rejected; Admin can delete closed reports. Feedback lists rely on the API's own-reports/owned-tests visibility rules, support status filters and backend pagination, and never expose reporter email. These community features use the signed-in session and do not introduce new permission modules.
 
 ### SSC PRE practice papers
 

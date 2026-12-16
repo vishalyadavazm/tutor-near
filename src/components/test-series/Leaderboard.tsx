@@ -67,7 +67,8 @@ export function TestLeaderboard({ series }: { series: TestRef }) {
   return (
     <section aria-label="Test leaderboard">
       <p className="mb-4 text-sm leading-6 text-gray-500">
-        Equal scores share a rank. Unfinished attempts are unranked.
+        Only first attempts count toward the leaderboard. Equal scores share a
+        rank. Unfinished attempts are unranked.
       </p>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Select
@@ -214,13 +215,23 @@ export function TestLeaderboard({ series }: { series: TestRef }) {
   );
 }
 
-export default function LeaderboardButton({ series }: { series: TestRef }) {
+export default function LeaderboardButton({
+  series,
+  className = "",
+}: {
+  series: TestRef;
+  className?: string;
+}) {
   const access = usePermissions();
   const [open, setOpen] = useState(false);
   if (!access.can("test_attempt", "read")) return null;
   return (
     <>
-      <button type="button" className={secondary} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={`${secondary} ${className}`}
+        onClick={() => setOpen(true)}
+      >
         Leaderboard
       </button>
       {open && (

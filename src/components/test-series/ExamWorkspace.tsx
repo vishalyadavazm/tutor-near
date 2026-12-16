@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { formatRemaining, type TestAttempt } from "@/lib/test-attempt";
+import {
+  formatRemaining,
+  isReattempt,
+  type TestAttempt,
+} from "@/lib/test-attempt";
 import {
   examCounts,
   examSections,
@@ -14,6 +18,7 @@ import {
 import { QuestionImage } from "./QuestionEditor";
 import { ErrorNote, TestModal } from "./TestUI";
 import AccountActions from "@/components/common/AccountActions";
+import { FeedbackButton } from "./TestFeedback";
 
 const button =
   "inline-flex min-h-10 items-center justify-center border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
@@ -242,6 +247,14 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
           <h1 className="text-sm font-semibold sm:text-base">
             {attempt.test_series.name}
           </h1>
+          {attempt.attempt_number != null && (
+            <p className="mt-1 text-xs text-blue-100">
+              Attempt {attempt.attempt_number}
+              {isReattempt(attempt)
+                ? " · Practice re-attempt · Not ranked"
+                : " · First attempt"}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AccountActions disabled={busy} />
@@ -306,6 +319,15 @@ export default function ExamWorkspace(props: ExamWorkspaceProps) {
           >
             Exit test
           </Link>
+          {question && (
+            <FeedbackButton
+              test={attempt.test_series}
+              attemptId={attempt.id}
+              questionId={question.id}
+              questions={attempt.questions}
+              timerRunning
+            />
+          )}
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

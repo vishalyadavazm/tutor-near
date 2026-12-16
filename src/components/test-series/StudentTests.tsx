@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { FiCheckCircle, FiClock, FiFileText, FiSearch } from "react-icons/fi";
 import { usePermissions, ModuleGate } from "./PermissionsProvider";
 import {
   card,
@@ -18,6 +19,9 @@ import { getTestRecord, testFilter } from "@/services/test-series.service";
 import type { TestSeries } from "@/lib/test-series";
 import AttemptButton from "./AttemptButton";
 import LeaderboardButton from "./Leaderboard";
+import TestEngagement from "./TestEngagement";
+import { FeedbackButton } from "./TestFeedback";
+import TestCreator from "./TestCreator";
 
 export function isStudentAccount(profileType?: string): boolean {
   return ["student", "parent"].includes(
@@ -36,9 +40,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
     {
       page,
       per_page: preview ? 3 : 10,
-      filter: ["is_published:eq:true", query]
-        .filter(Boolean)
-        .join(","),
+      filter: ["is_published:eq:true", query].filter(Boolean).join(","),
     },
     access.can("test_series", "read"),
   );
@@ -61,7 +63,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {access.can("test_attempt", "read") && (
+          {preview && access.can("test_attempt", "read") && (
             <Link href="/student/test-series/attempts" className={secondary}>
               My attempts
             </Link>
@@ -75,7 +77,7 @@ function Catalog({ preview = false }: { preview?: boolean }) {
       </header>
       {!preview && (
         <form
-          className="mb-5 flex flex-wrap gap-3"
+          className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
           onSubmit={(event) => {
             event.preventDefault();
             try {
@@ -87,20 +89,26 @@ function Catalog({ preview = false }: { preview?: boolean }) {
             }
           }}
         >
-          <input
-            type="search"
-            aria-label="Search published tests"
-            placeholder="Search tests by name"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className={`${input} !mt-0 min-w-40 flex-1`}
-          />
-          <button type="submit" className={primary}>
+          <div className="relative min-w-44 flex-1">
+            <FiSearch
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              aria-label="Search published tests"
+              placeholder="Search tests by name"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className={`${input} !mt-0 !border-transparent !bg-slate-50 !pl-9`}
+            />
+          </div>
+          <button type="submit" className={`${primary} !rounded-lg`}>
             Search
           </button>
           <button
             type="button"
-            className={secondary}
+            className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-brand-orange"
             onClick={() => {
               setSearch("");
               setQuery("");
@@ -124,37 +132,78 @@ function Catalog({ preview = false }: { preview?: boolean }) {
         </p>
       ) : (
         !list.error && (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
             {!published.length && (
               <p className="py-5 text-sm text-gray-500">
                 No published tests available.
               </p>
             )}
             {published.map((series) => (
-              <article key={series.id} className={`${card} flex flex-col`}>
+              <article
+                key={series.id}
+                className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:border-orange-200 hover:shadow-md"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-brand-orange">
+                  <p className="rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">
                     {series.category?.name}
                   </p>
                   {!series.is_active && <Flag>Inactive</Flag>}
+                  {series.is_active && series.is_attempted && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                      <FiCheckCircle
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
+                      Attempted
+                    </span>
+                  )}
                 </div>
-                <h3 className="mt-2 text-base font-semibold text-brand-navy">
-                  {series.name}
+                <h3 className="mt-3 min-h-12 line-clamp-2 text-base font-semibold leading-6 text-brand-navy">
+                  <Link
+                    href={`/test-series/${series.id}`}
+                    className="rounded transition-colors hover:text-brand-orange focus-visible:outline-2 focus-visible:outline-brand-orange"
+                  >
+                    {series.name}
+                  </Link>
                 </h3>
-                {series.description && (
-                  <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-gray-500">
-                    {series.description}
-                  </p>
-                )}
-                <p className="my-4 text-xs text-gray-500">
-                  {series.question_count} questions ·{" "}
-                  {series.duration_minutes == null
-                    ? "No time limit"
-                    : `${series.duration_minutes} minutes`}
+                <TestCreator creator={series.created_by} className="mt-1" />
+                <p className="mt-1 min-h-10 line-clamp-2 whitespace-pre-wrap text-sm leading-5 text-slate-500">
+                  {series.description}
                 </p>
-                <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-gray-100 pt-4">
-                  <AttemptButton series={series} />
-                  <LeaderboardButton series={series} />
+                <div className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FiFileText
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-slate-400"
+                    />
+                    {series.question_count}{" "}
+                    {series.question_count === 1 ? "question" : "questions"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <FiClock
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-slate-400"
+                    />
+                    {series.duration_minutes == null
+                      ? "No time limit"
+                      : `${series.duration_minutes} min`}
+                  </span>
+                </div>
+                <div className="mt-auto border-t border-slate-100 pt-3">
+                  <TestEngagement series={series} compact />
+                  <div
+                    className={`mt-3 grid items-start gap-2 ${access.can("test_attempt", "read") ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"}`}
+                  >
+                    <AttemptButton
+                      series={series}
+                      className="min-w-0"
+                      buttonClassName="w-full !rounded-lg !px-3 whitespace-nowrap"
+                    />
+                    <LeaderboardButton
+                      series={series}
+                      className="!rounded-lg !px-3"
+                    />
+                  </div>
                 </div>
               </article>
             ))}
@@ -162,7 +211,12 @@ function Catalog({ preview = false }: { preview?: boolean }) {
         )
       )}
       {!preview && !list.error && (
-        <Pagination count={list.data.length} info={list.info} busy={list.loading} onPage={setPage} />
+        <Pagination
+          count={list.data.length}
+          info={list.info}
+          busy={list.loading}
+          onPage={setPage}
+        />
       )}
     </section>
   );
@@ -181,11 +235,7 @@ export function StudentTestSeriesSection() {
 
 export function StudentTestSeriesEntry() {
   const access = usePermissions();
-  if (
-    !isStudentAccount(access.account?.profile_type) ||
-    !access.can("test_series", "read")
-  )
-    return null;
+  if (!isStudentAccount(access.account?.profile_type)) return null;
   return (
     <section
       aria-label="Test series"
@@ -202,9 +252,19 @@ export function StudentTestSeriesEntry() {
             Take published tests and review your results.
           </p>
         </div>
-        <Link href="/student/test-series" className={primary}>
-          Explore tests
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/test-series/saved" className={secondary}>
+            Saved tests
+          </Link>
+          <Link href="/test-series/feedback" className={secondary}>
+            Test feedback
+          </Link>
+          {access.can("test_series", "read") && (
+            <Link href="/student/test-series" className={primary}>
+              Explore tests
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -257,12 +317,15 @@ function Overview({ id }: { id: number }) {
         (series ? (
           <section className={`${card} mt-5`}>
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-brand-orange">{series.category.name}</p>
+              <p className="text-sm text-brand-orange">
+                {series.category.name}
+              </p>
               {!series.is_active && <Flag>Inactive</Flag>}
             </div>
             <h1 className="mt-3 text-2xl font-bold text-brand-navy">
               {series.name}
             </h1>
+            <TestCreator creator={series.created_by} className="mt-2" />
             <p className="my-4 whitespace-pre-wrap text-sm leading-7 text-gray-600">
               {series.description}
             </p>
@@ -273,6 +336,12 @@ function Overview({ id }: { id: number }) {
                 : `${series.duration_minutes} minutes`}
             </p>
             <AttemptButton series={series} />
+            <div className="my-4">
+              <TestEngagement series={series} />
+            </div>
+            {(series.is_attempted || (series.my_attempt_count ?? 0) > 0) && (
+              <FeedbackButton test={series} />
+            )}
             <div className="mt-3">
               <LeaderboardButton series={series} />
             </div>

@@ -79,6 +79,8 @@ function harness(
       if (name === "./StudentTests") return "student-tests";
       if (name === "./Leaderboard") return "leaderboard-button";
       if (name === "./AttemptButton") return "attempt-button";
+      if (name === "./TestEngagement") return "test-engagement";
+      if (name === "./TestCreator") return "test-creator";
       if (name === "@/lib/test-series") return { permitted, canManageTest, ownsTest };
       if (name === "@/services/test-series.service")
         return { getActiveTestCategories: async () => [category], ...services };

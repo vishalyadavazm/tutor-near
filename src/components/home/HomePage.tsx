@@ -30,7 +30,7 @@ const STEPS = [
   { title: "Send an enquiry", description: "Contact an available teacher and track your enquiry in your account." },
 ];
 const FAQS = [
-  { question: "Can I take practice tests on TutorNear?", answer: "Yes. Sign in to explore published test series. You can attempt an active test once, resume an unfinished test while time remains, and review your score and explanations after completion." },
+  { question: "Can I take practice tests on TutorNear?", answer: "Yes. Sign in to explore published test series, resume unfinished tests while time remains, and review your scores and explanations. You can re-attempt active tests for practice; only your first attempt counts toward leaderboard rank." },
   { question: "Can I explore teachers before signing in?", answer: "Yes. You can see a selection of our top-rated, verified teachers here. Sign in to browse more teachers, view full profiles, like teachers and send enquiries." },
   { question: "How can I find a teacher for my course or city?", answer: "Sign in to browse the teacher directory. Search by course, class or city and use the filters to narrow down your options." },
   { question: "Can I find online and in-person teachers?", answer: "Teachers select their own teaching modes. Check each teacher’s profile to see whether they teach online, at home or at a teaching centre." },
