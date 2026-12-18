@@ -29,8 +29,17 @@ export function isStudentAccount(profileType?: string): boolean {
   );
 }
 
-function Catalog({ preview = false }: { preview?: boolean }) {
+function Catalog({
+  preview = false,
+  creatorId,
+  creatorName,
+}: {
+  preview?: boolean;
+  creatorId?: number;
+  creatorName?: string;
+}) {
   const access = usePermissions();
+  const teacherProfile = creatorId !== undefined;
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -40,26 +49,48 @@ function Catalog({ preview = false }: { preview?: boolean }) {
     {
       page,
       per_page: preview ? 3 : 10,
-      filter: ["is_published:eq:true", query].filter(Boolean).join(","),
+      filter: [
+        "is_published:eq:true",
+        teacherProfile ? `created_by:eq:${creatorId}` : "",
+        query,
+      ]
+        .filter(Boolean)
+        .join(","),
     },
     access.can("test_series", "read"),
   );
-  const heading = preview ? (
-    <h2 className="text-lg font-semibold text-brand-navy">Test series</h2>
-  ) : (
-    <h1 className="text-2xl font-bold text-brand-navy">Test series</h1>
+  const heading =
+    preview || teacherProfile ? (
+      <h2 className="text-lg font-semibold text-brand-navy">Test series</h2>
+    ) : (
+      <h1 className="text-2xl font-bold text-brand-navy">Test series</h1>
+    );
+  const published = list.data.filter(
+    (series) =>
+      series.is_published &&
+      (!teacherProfile || series.created_by?.id === creatorId),
   );
-  const published = list.data.filter((series) => series.is_published);
   return (
     <section
-      aria-label="Published test series"
-      className={preview ? `${card} mb-5` : ""}
+      id={teacherProfile ? "teacher-test-series" : undefined}
+      aria-label={
+        teacherProfile ? "Test series by this teacher" : "Published test series"
+      }
+      className={
+        teacherProfile
+          ? "scroll-mt-24 rounded-xl border border-[#E6EBF2] bg-white p-4 shadow-sm sm:p-5"
+          : preview
+            ? `${card} mb-5`
+            : ""
+      }
     >
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           {heading}
           <p className="mt-1 text-sm text-gray-500">
-            Practice with published tests and track your results.
+            {teacherProfile
+              ? `Published tests by ${creatorName || "this teacher"}. Practice and track your results.`
+              : "Practice with published tests and track your results."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -96,7 +127,11 @@ function Catalog({ preview = false }: { preview?: boolean }) {
             />
             <input
               type="search"
-              aria-label="Search published tests"
+              aria-label={
+                teacherProfile
+                  ? "Search this teacher's tests"
+                  : "Search published tests"
+              }
               placeholder="Search tests by name"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -132,10 +167,16 @@ function Catalog({ preview = false }: { preview?: boolean }) {
         </p>
       ) : (
         !list.error && (
-          <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div
+            className={`grid items-stretch gap-4 md:grid-cols-2 ${teacherProfile ? "" : "xl:grid-cols-3"}`}
+          >
             {!published.length && (
               <p className="py-5 text-sm text-gray-500">
-                No published tests available.
+                {teacherProfile
+                  ? query
+                    ? "No tests match your search."
+                    : "This teacher hasn't published any tests yet."
+                  : "No published tests available."}
               </p>
             )}
             {published.map((series) => (
@@ -166,7 +207,9 @@ function Catalog({ preview = false }: { preview?: boolean }) {
                     {series.name}
                   </Link>
                 </h3>
-                <TestCreator creator={series.created_by} className="mt-1" />
+                {!teacherProfile && (
+                  <TestCreator creator={series.created_by} className="mt-1" />
+                )}
                 <p className="mt-1 min-h-10 line-clamp-2 whitespace-pre-wrap text-sm leading-5 text-slate-500">
                   {series.description}
                 </p>
@@ -231,6 +274,26 @@ export function StudentTestSeriesSection() {
   )
     return null;
   return <Catalog preview />;
+}
+
+export function TeacherPublishedTests({
+  teacherId,
+  teacherName,
+}: {
+  teacherId: number;
+  teacherName: string;
+}) {
+  const access = usePermissions();
+  if (
+    !Number.isSafeInteger(teacherId) ||
+    teacherId < 1 ||
+    access.error ||
+    !access.can("test_series", "read")
+  )
+    return null;
+  return (
+    <Catalog key={teacherId} creatorId={teacherId} creatorName={teacherName} />
+  );
 }
 
 export function StudentTestSeriesEntry() {

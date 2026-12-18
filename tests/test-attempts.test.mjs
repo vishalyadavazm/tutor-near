@@ -449,6 +449,8 @@ function harness(
     tree = component(props);
     if (tree?.type === "module-gate")
       tree = tree.props.children.type(tree.props.children.props);
+    if (typeof tree?.type === "function" && tree.type.name === "Catalog")
+      tree = tree.type(tree.props);
     for (const view of loaded.values())
       if (tree?.type === view.default) tree = tree.type(tree.props);
     return tree;
@@ -511,6 +513,85 @@ test("the student catalog includes inactive published tests, hides drafts and ex
   assert.match(html, /Inactive Math/);
   assert.match(html, />Inactive</);
   assert.doesNotMatch(html, /DRAFT HIDDEN|Create test|Add test|Edit test/);
+});
+
+test("a teacher profile lists only that teacher's published tests and retains the owner filter for search and pagination", () => {
+  const queries = [];
+  const owner = { id: 24, first_name: "Asha", last_name: "Singh", profile_type: "Teacher" };
+  const view = harness("../src/components/test-series/StudentTests.tsx", {
+    exportName: "TeacherPublishedTests",
+    props: { teacherId: 24, teacherName: "Asha Singh" },
+    list: (kind, query, enabled) => {
+      assert.equal(kind, "series");
+      assert.equal(enabled, true);
+      queries.push(plain(query));
+      return {
+        data: [
+          { ...series, name: "Asha Physics", created_by: owner },
+          { ...series, id: 6, name: "Asha inactive test", is_active: false, created_by: owner },
+          { ...series, id: 7, name: "DRAFT PRIVATE", is_published: false, created_by: owner },
+          { ...series, id: 8, name: "OTHER TEACHER", created_by: { id: 25 } },
+          { ...series, id: 9, name: "UNKNOWN CREATOR", created_by: null },
+        ],
+        info: { page: query.page, per_page: 10, total_records: 22, more_records: query.page < 3 },
+        loading: false,
+        error: "",
+      };
+    },
+  });
+  const markup = view.html();
+  assert.match(markup, /Published tests by Asha Singh/);
+  assert.match(markup, /Asha Physics/);
+  assert.match(markup, /Asha inactive test/);
+  assert.match(markup, />Inactive</);
+  assert.doesNotMatch(markup, /DRAFT PRIVATE|OTHER TEACHER|UNKNOWN CREATOR|Edit test|Delete test|Create test/);
+  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, filter: "is_published:eq:true,created_by:eq:24" });
+  const pagination = find(view.render(), (node) => node.props?.onPage);
+  assert.equal(pagination.props.info.total_records, 22);
+  pagination.props.onPage(3);
+  view.render();
+  assert.equal(queries.at(-1).page, 3);
+  assert.equal(queries.at(-1).filter, "is_published:eq:true,created_by:eq:24");
+  find(view.render(), (node) => node.type === "input" && node.props.type === "search").props.onChange({ target: { value: "Physics" } });
+  find(view.render(), (node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  view.render();
+  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, filter: "is_published:eq:true,created_by:eq:24,name:contains:Physics" });
+  find(view.render(), (node) => node.props?.onPage).props.onPage(2);
+  view.render();
+  assert.equal(queries.at(-1).page, 2);
+  assert.match(queries.at(-1).filter, /created_by:eq:24,name:contains:Physics/);
+});
+
+test("teacher tests never request an unfiltered list for invalid IDs or missing read access", () => {
+  for (const [teacherId, account] of [
+    [0, student], [undefined, student], [-1, student], [NaN, student], [1.5, student],
+    [24, { ...student, permissions: {} }], [24, null],
+  ]) {
+    let calls = 0;
+    const view = harness("../src/components/test-series/StudentTests.tsx", {
+      exportName: "TeacherPublishedTests", props: { teacherId, teacherName: "Asha" }, account,
+      list: () => { calls += 1; throw new Error("Unexpected request"); },
+    });
+    assert.equal(view.html(), "");
+    assert.equal(calls, 0);
+  }
+});
+
+test("teacher test loading, empty results, errors and retry stay inside the profile section", () => {
+  let state = { data: [], info: {}, loading: true, error: "" };
+  let retries = 0;
+  const view = harness("../src/components/test-series/StudentTests.tsx", {
+    exportName: "TeacherPublishedTests", props: { teacherId: 24, teacherName: "Asha" },
+    list: () => ({ ...state, refresh: () => { retries += 1; } }),
+  });
+  assert.match(view.html(), /Loading tests/);
+  state = { ...state, loading: false };
+  assert.match(view.html(), /hasn&#x27;t published any tests yet/);
+  state = { ...state, error: "Cannot load this teacher's tests" };
+  assert.match(view.html(), /Cannot load this teacher/);
+  assert.doesNotMatch(view.html(), /hasn&#x27;t published/);
+  find(view.render(), (node) => node.type === "button" && node.props.children === "Try again").props.onClick();
+  assert.equal(retries, 1);
 });
 
 test("inactive tests disable attempts and cannot open the start confirmation or call the API", () => {

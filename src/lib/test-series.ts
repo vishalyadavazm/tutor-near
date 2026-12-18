@@ -17,6 +17,15 @@ export interface TestRef {
   id: number;
   name: string;
 }
+export interface TestCreatorRef {
+  id: number;
+  email?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  profile_type?: string | null;
+  /** Older API responses used name for the creator's email. Ownership only. */
+  name?: string;
+}
 export interface TestCategory {
   id: number;
   name: string;
@@ -41,7 +50,7 @@ export interface TestSeries {
   is_saved?: boolean;
   is_attempted?: boolean;
   my_attempt_count?: number;
-  created_by?: TestRef | null;
+  created_by?: TestCreatorRef | null;
   created_t?: string;
 }
 export interface QuestionOption {
@@ -119,10 +128,11 @@ export function ownsTest(
       series.created_by?.id === accountId
     );
   }
+  const creatorEmail =
+    series.created_by?.email?.trim() || series.created_by?.name?.trim();
   return (
     !!accountEmail.trim() &&
-    series.created_by?.name?.trim().toLowerCase() ===
-      accountEmail.trim().toLowerCase()
+    creatorEmail?.toLowerCase() === accountEmail.trim().toLowerCase()
   );
 }
 

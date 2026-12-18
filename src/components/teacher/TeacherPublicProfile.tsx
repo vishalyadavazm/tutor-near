@@ -1,6 +1,7 @@
 "use client";
 
 import AccountActions from "@/components/common/AccountActions";
+import { TeacherPublishedTests } from "@/components/test-series/StudentTests";
 
 import ListPagination from "@/components/common/ListPagination";
 
@@ -788,6 +789,8 @@ export default function TeacherPublicProfile({ teacherId }: { teacherId: number 
                 onInquiry={openContact}
               />
             </div>
+
+            <TeacherPublishedTests teacherId={teacher.id} teacherName={teacher.name} />
 
             {/* Student reviews and community comments */}
             <section className="rounded-xl border border-[#E6EBF2] bg-white p-4 sm:p-5">

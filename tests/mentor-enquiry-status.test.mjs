@@ -55,6 +55,7 @@ function harness(path, dependencies = {}) {
         if (name === "@/components/common/AccountActions") return () => null;
         if (name === "@/components/common/ListPagination") return () => null;
         if (name in dependencies) return dependencies[name];
+        if (name === "@/components/test-series/StudentTests") return { TeacherPublishedTests: () => null };
         if (name in paths) return load(paths[name]);
         if (name === "react") return react;
         if (name === "react/jsx-runtime") return jsxRuntime;
@@ -96,6 +97,25 @@ test("a student who has not contacted a teacher sees enquiry actions without a s
   const html = await profileHtml(mentor);
   assert.match(html, /Send Inquiry/);
   assert.doesNotMatch(html, /Enquiry status|View my enquiries/);
+});
+
+test("the teacher profile passes the teacher user ID and name to published tests, not the profile record ID", async () => {
+  const view = harness("../src/components/teacher/TeacherPublicProfile.tsx", {
+    "@/services/mentor.service": {
+      async getProfileById() { return mentor; },
+      async getAllProfiles() { return []; },
+      async getMentorComments() { return { comments: [], page: 1, moreRecords: false }; },
+    },
+    "@/components/test-series/StudentTests": {
+      TeacherPublishedTests: function TeacherTests(props) { return React.createElement("section", { "data-teacher-id": props.teacherId, "data-teacher-name": props.teacherName }); },
+    },
+  });
+  view.html({ teacherId: 24 });
+  await view.flush();
+  const markup = view.html({ teacherId: 24 });
+  assert.match(markup, /data-teacher-id="24"/);
+  assert.match(markup, /data-teacher-name="Asha Singh"/);
+  assert.doesNotMatch(markup, /data-teacher-id="900"/);
 });
 
 test("contacted teachers show the returned status in desktop and mobile contact areas", async () => {
