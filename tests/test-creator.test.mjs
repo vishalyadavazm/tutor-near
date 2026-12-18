@@ -55,7 +55,7 @@ test("the updated creator response shows the full name and teacher role with a u
   assert.match(markup, /Created by/);
   assert.match(markup, /Amit Singh/);
   assert.match(markup, />Teacher</);
-  assert.match(markup, /href="\/teacher\/3"/);
+  assert.match(markup, /href="\/teacher\/3\?tab=tests"/);
   assert.match(markup, /View profile/);
   assert.doesNotMatch(markup, /teacher@mail.com/);
 });
@@ -93,7 +93,7 @@ test("partial names work and email-only legacy responses never expose an email f
 test("teacher profile links require a valid positive user ID and normalize role casing", () => {
   assert.match(
     html({ ...creator, profile_type: " teacher " }),
-    /href="\/teacher\/3"/,
+    /href="\/teacher\/3\?tab=tests"/,
   );
   for (const id of [0, -1, NaN, 1.5, undefined, "3"]) {
     assert.doesNotMatch(html({ ...creator, id }), /<a|View profile/);
@@ -119,4 +119,53 @@ test("creator ownership accepts the new email field while account ID remains aut
     ),
     false,
   );
+});
+
+test("teacher profile routes resolve the test-series tab from the URL and default other links to overview", async () => {
+  const page = {};
+  vm.runInNewContext(
+    ts.transpileModule(
+      readFileSync(
+        new URL("../src/app/teacher/[id]/page.tsx", import.meta.url),
+        "utf8",
+      ),
+      {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          jsx: ts.JsxEmit.ReactJSX,
+          target: ts.ScriptTarget.ES2020,
+          esModuleInterop: true,
+        },
+      },
+    ).outputText,
+    {
+      exports: page,
+      require(name) {
+        if (name === "react/jsx-runtime") return jsxRuntime;
+        if (name === "@/components/teacher/TeacherPublicProfile")
+          return function Profile() {
+            return null;
+          };
+        throw new Error(name);
+      },
+    },
+  );
+  for (const tab of [
+    "tests",
+    "overview",
+    undefined,
+    "invalid",
+    ["tests", "overview"],
+  ]) {
+    const result = await page.default({
+      params: Promise.resolve({ id: "3" }),
+      searchParams: Promise.resolve({ tab }),
+    });
+    assert.equal(result.props.teacherId, 3);
+    assert.equal(
+      result.props.initialTab,
+      tab === "tests" ? "tests" : "overview",
+    );
+    assert.equal(result.key, tab === "tests" ? "3:tests" : "3:overview");
+  }
 });

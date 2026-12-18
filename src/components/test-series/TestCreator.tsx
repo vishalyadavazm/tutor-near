@@ -38,7 +38,7 @@ export default function TestCreator({
       )}
       {teacher && (
         <Link
-          href={`/teacher/${creator.id}`}
+          href={`/teacher/${creator.id}?tab=tests`}
           aria-label={`View ${name}'s teacher profile`}
           className="inline-flex shrink-0 items-center gap-0.5 rounded font-medium text-brand-orange hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
         >

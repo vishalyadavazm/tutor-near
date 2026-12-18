@@ -55,7 +55,7 @@ function harness(path, dependencies = {}) {
         if (name === "@/components/common/AccountActions") return () => null;
         if (name === "@/components/common/ListPagination") return () => null;
         if (name in dependencies) return dependencies[name];
-        if (name === "@/components/test-series/StudentTests") return { TeacherPublishedTests: () => null };
+        if (name === "./TeacherProfileTabs") return function ProfileTabs({ overview, reviews }) { return React.createElement(React.Fragment, null, overview, reviews); };
         if (name in paths) return load(paths[name]);
         if (name === "react") return react;
         if (name === "react/jsx-runtime") return jsxRuntime;
@@ -106,15 +106,14 @@ test("the teacher profile passes the teacher user ID and name to published tests
       async getAllProfiles() { return []; },
       async getMentorComments() { return { comments: [], page: 1, moreRecords: false }; },
     },
-    "@/components/test-series/StudentTests": {
-      TeacherPublishedTests: function TeacherTests(props) { return React.createElement("section", { "data-teacher-id": props.teacherId, "data-teacher-name": props.teacherName }); },
-    },
+    "./TeacherProfileTabs": function TeacherTests(props) { return React.createElement("section", { "data-teacher-id": props.teacherId, "data-teacher-name": props.teacherName, "data-initial-tab": props.initialTab }); },
   });
-  view.html({ teacherId: 24 });
+  view.html({ teacherId: 24, initialTab: "tests" });
   await view.flush();
-  const markup = view.html({ teacherId: 24 });
+  const markup = view.html({ teacherId: 24, initialTab: "tests" });
   assert.match(markup, /data-teacher-id="24"/);
   assert.match(markup, /data-teacher-name="Asha Singh"/);
+  assert.match(markup, /data-initial-tab="tests"/);
   assert.doesNotMatch(markup, /data-teacher-id="900"/);
 });
 

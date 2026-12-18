@@ -108,7 +108,11 @@ function Catalog({
       </header>
       {!preview && (
         <form
-          className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+          className={
+            teacherProfile
+              ? "mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2"
+              : "mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+          }
           onSubmit={(event) => {
             event.preventDefault();
             try {
@@ -182,7 +186,7 @@ function Catalog({
             {published.map((series) => (
               <article
                 key={series.id}
-                className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:border-orange-200 hover:shadow-md"
+                className={`flex h-full min-w-0 flex-col border border-slate-200 bg-white transition-shadow hover:border-orange-200 ${teacherProfile ? "rounded-xl p-4" : "rounded-2xl p-5 shadow-sm hover:shadow-md"}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">
@@ -199,7 +203,9 @@ function Catalog({
                     </span>
                   )}
                 </div>
-                <h3 className="mt-3 min-h-12 line-clamp-2 text-base font-semibold leading-6 text-brand-navy">
+                <h3
+                  className={`mt-3 line-clamp-2 font-semibold leading-6 text-brand-navy ${teacherProfile ? "text-sm" : "min-h-12 text-base"}`}
+                >
                   <Link
                     href={`/test-series/${series.id}`}
                     className="rounded transition-colors hover:text-brand-orange focus-visible:outline-2 focus-visible:outline-brand-orange"
@@ -210,10 +216,16 @@ function Catalog({
                 {!teacherProfile && (
                   <TestCreator creator={series.created_by} className="mt-1" />
                 )}
-                <p className="mt-1 min-h-10 line-clamp-2 whitespace-pre-wrap text-sm leading-5 text-slate-500">
-                  {series.description}
-                </p>
-                <div className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+                {(!teacherProfile || series.description) && (
+                  <p
+                    className={`mt-1 line-clamp-2 whitespace-pre-wrap leading-5 text-slate-500 ${teacherProfile ? "text-xs" : "min-h-10 text-sm"}`}
+                  >
+                    {series.description}
+                  </p>
+                )}
+                <div
+                  className={`${teacherProfile ? "my-3" : "my-4"} flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500`}
+                >
                   <span className="inline-flex items-center gap-1.5">
                     <FiFileText
                       aria-hidden="true"

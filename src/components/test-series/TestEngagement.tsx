@@ -352,37 +352,39 @@ export default function TestEngagement({
             {current.is_saved ? "Saved" : "Save"}
           </span>
         </button>
-        <div
-          className={
-            compact
-              ? "col-span-3 flex min-h-5 items-center text-xs"
-              : "contents"
-          }
-        >
-          {current.my_rating != null ? (
-            <span className="text-xs text-slate-500">
-              Your rating: {current.my_rating} / 5
-            </span>
-          ) : (
-            canReact && (
-              <button
-                type="button"
-                disabled={busy}
-                className={
-                  compact
-                    ? "rounded text-xs font-medium text-brand-orange underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-orange disabled:opacity-50"
-                    : `${secondary} !px-3 !py-2 text-xs`
-                }
-                onClick={() => {
-                  setError("");
-                  setRating(true);
-                }}
-              >
-                Rate test
-              </button>
-            )
-          )}
-        </div>
+        {(current.my_rating != null || canReact) && (
+          <div
+            className={
+              compact
+                ? "col-span-3 flex min-h-5 items-center text-xs"
+                : "contents"
+            }
+          >
+            {current.my_rating != null ? (
+              <span className="text-xs text-slate-500">
+                Your rating: {current.my_rating} / 5
+              </span>
+            ) : (
+              canReact && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={
+                    compact
+                      ? "rounded text-xs font-medium text-brand-orange underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-orange disabled:opacity-50"
+                      : `${secondary} !px-3 !py-2 text-xs`
+                  }
+                  onClick={() => {
+                    setError("");
+                    setRating(true);
+                  }}
+                >
+                  Rate test
+                </button>
+              )
+            )}
+          </div>
+        )}
       </div>
       {!rating && <ErrorNote message={error} />}
       {reviews && (
