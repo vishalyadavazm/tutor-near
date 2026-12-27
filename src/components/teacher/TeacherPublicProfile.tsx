@@ -292,7 +292,7 @@ export default function TeacherPublicProfile({
   initialTab = "overview",
 }: {
   teacherId: number;
-  initialTab?: "overview" | "tests";
+  initialTab?: "overview" | "tests" | "notes";
 }) {
   const isTeacher = useSyncExternalStore(
     subscribeToRoleChanges,

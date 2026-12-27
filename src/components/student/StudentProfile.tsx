@@ -1,6 +1,7 @@
 "use client";
 
 import AccountActions from "@/components/common/AccountActions";
+import NotesLink from "@/components/notes/NotesLink";
 
 import { notifySuccess } from "@/lib/notifications";
 
@@ -517,6 +518,7 @@ export default function StudentProfile() {
               )}
             </button>
 
+            <NotesLink />
             <AccountActions disabled={saving} />
           </div>
         </div>

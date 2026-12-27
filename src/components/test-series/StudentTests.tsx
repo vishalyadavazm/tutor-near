@@ -22,6 +22,12 @@ import LeaderboardButton from "./Leaderboard";
 import TestEngagement from "./TestEngagement";
 import { FeedbackButton } from "./TestFeedback";
 import TestCreator from "./TestCreator";
+import TestCatalogFilters from "./TestCatalogFilters";
+import {
+  defaultTestFilters,
+  testCatalogConditions,
+  testCatalogSort,
+} from "@/lib/test-catalog";
 
 export function isStudentAccount(profileType?: string): boolean {
   return ["student", "parent"].includes(
@@ -33,10 +39,12 @@ function Catalog({
   preview = false,
   creatorId,
   creatorName,
+  initialSubCategory = "",
 }: {
   preview?: boolean;
   creatorId?: number;
   creatorName?: string;
+  initialSubCategory?: string;
 }) {
   const access = usePermissions();
   const teacherProfile = creatorId !== undefined;
@@ -44,15 +52,21 @@ function Catalog({
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [filters, setFilters] = useState({
+    ...defaultTestFilters,
+    subCategory: initialSubCategory,
+  });
   const list = useTestList(
     "series",
     {
       page,
       per_page: preview ? 3 : 10,
+      ...(!preview ? { sort: testCatalogSort(filters.sort) } : {}),
       filter: [
         "is_published:eq:true",
         teacherProfile ? `created_by:eq:${creatorId}` : "",
         query,
+        ...testCatalogConditions(filters),
       ]
         .filter(Boolean)
         .join(","),
@@ -151,12 +165,21 @@ function Catalog({
             onClick={() => {
               setSearch("");
               setQuery("");
+              setFilters({ ...defaultTestFilters });
               setPage(1);
               setError("");
             }}
           >
             Reset
           </button>
+          <TestCatalogFilters
+            value={filters}
+            onChange={(value) => {
+              setFilters(value);
+              setPage(1);
+            }}
+            creatorId={creatorId}
+          />
         </form>
       )}
       <ErrorNote message={error || list.error} />
@@ -190,7 +213,9 @@ function Catalog({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="rounded-md bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">
-                    {series.category?.name}
+                    {[series.category?.name, series.sub_category?.name]
+                      .filter(Boolean)
+                      .join(" / ")}
                   </p>
                   {!series.is_active && <Flag>Inactive</Flag>}
                   {series.is_active && series.is_attempted && (
@@ -345,10 +370,15 @@ export function StudentTestSeriesEntry() {
   );
 }
 
-export default function StudentTests() {
+export default function StudentTests({
+  initialSubCategory = "",
+}: { initialSubCategory?: string } = {}) {
   return (
     <ModuleGate module="test_series" action="read">
-      <Catalog />
+      <Catalog
+        key={initialSubCategory}
+        initialSubCategory={initialSubCategory}
+      />
     </ModuleGate>
   );
 }

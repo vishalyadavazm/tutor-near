@@ -88,6 +88,21 @@ export default function AdminTestLinks() {
   if (access.error) return <PermissionError />;
   const links = [
     {
+      title: "Study Notes",
+      href: "/notes",
+      description:
+        "Manage study materials, notes categories, publication and download access.",
+      icon: FiBookOpen,
+      show: access.can("notes", "read") || access.can("notes", "create"),
+    },
+    {
+      title: "Notes Settings",
+      href: "/notes/settings",
+      description: "Set allowed file formats and upload size limits.",
+      icon: FiGrid,
+      show: access.account?.is_admin === true,
+    },
+    {
       title: "Saved Tests",
       href: "/test-series/saved",
       description: "View tests bookmarked to attempt later.",
@@ -128,6 +143,16 @@ export default function AdminTestLinks() {
       show:
         access.can("test_series", "read") ||
         access.can("test_series", "create"),
+    },
+    {
+      title: "Test Subcategories",
+      href: "/admin/test-sub-categories",
+      description:
+        "Manage exam groups inside categories and organise their tests.",
+      icon: FiGrid,
+      show:
+        access.can("test_sub_category", "read") ||
+        access.can("test_sub_category", "create"),
     },
   ];
   return (

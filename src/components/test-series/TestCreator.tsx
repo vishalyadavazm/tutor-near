@@ -5,9 +5,11 @@ import type { TestCreatorRef } from "@/lib/test-series";
 export default function TestCreator({
   creator,
   className = "",
+  profileTab = "tests",
 }: {
   creator?: TestCreatorRef | null;
   className?: string;
+  profileTab?: "tests" | "notes";
 }) {
   if (!creator) return null;
   const fullName = [creator.first_name?.trim(), creator.last_name?.trim()]
@@ -38,7 +40,7 @@ export default function TestCreator({
       )}
       {teacher && (
         <Link
-          href={`/teacher/${creator.id}?tab=tests`}
+          href={`/teacher/${creator.id}?tab=${profileTab}`}
           aria-label={`View ${name}'s teacher profile`}
           className="inline-flex shrink-0 items-center gap-0.5 rounded font-medium text-brand-orange hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
         >

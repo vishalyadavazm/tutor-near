@@ -164,8 +164,8 @@ test("teacher profile routes resolve the test-series tab from the URL and defaul
     assert.equal(result.props.teacherId, 3);
     assert.equal(
       result.props.initialTab,
-      tab === "tests" ? "tests" : "overview",
+      tab === "tests" ? "tests" : tab === "notes" ? "notes" : "overview",
     );
-    assert.equal(result.key, tab === "tests" ? "3:tests" : "3:overview");
+    assert.equal(result.key, tab === "tests" ? "3:tests" : tab === "notes" ? "3:notes" : "3:overview");
   }
 });

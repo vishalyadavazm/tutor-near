@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as catalogHelpers from "../src/lib/test-catalog.ts";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -11,6 +12,7 @@ import {
   permitted,
   ownsTest,
   canManageTest,
+  canManageSubCategory,
   validateQuestion,
   validateTestImage,
   questionPayload,
@@ -535,4 +537,149 @@ test("test preview and non-owner views never render correct-answer labels or exp
   );
   assert.match(visible, /Correct/);
   assert.match(visible, /Private explanation/);
+});
+
+test("subcategory ownership uses user IDs and the new module permission", () => {
+  const own = { id: 13, created_by: { id: 7 } };
+  const teacherAccount = {
+    ...teacher,
+    id: 7,
+    permissions: {
+      test_sub_category: { read: true, update: true, delete: true },
+    },
+  };
+  assert.equal(canManageSubCategory(teacherAccount, own, "update"), true);
+  assert.equal(
+    canManageSubCategory(
+      teacherAccount,
+      { ...own, created_by: { id: 8 } },
+      "update",
+    ),
+    false,
+  );
+  assert.equal(
+    canManageSubCategory({ ...teacherAccount, id: undefined }, own, "delete"),
+    false,
+  );
+  assert.equal(
+    canManageSubCategory({ ...teacherAccount, permissions: {} }, own, "update"),
+    false,
+  );
+  assert.equal(canManageSubCategory(admin, own, "delete"), true);
+});
+
+test("subcategory dropdown fetches every bounded page with the owner filter and cancellation", async () => {
+  const queries = [];
+  const controller = new AbortController();
+  const child = {
+    id: 13,
+    name: "SSC Pre 2027",
+    category: { id: 3, name: "SSC" },
+    is_active: true,
+    created_by: { id: 7 },
+  };
+  const service = loadService("../src/services/test-series.service.ts", {
+    get: async (path, config) => {
+      assert.equal(path, "/test-series/sub-categories");
+      assert.equal(config.signal, controller.signal);
+      queries.push(plain(config.params));
+      return {
+        data: {
+          data:
+            config.params.page === 1
+              ? [child, { ...child, id: 99, created_by: { id: 99 } }]
+              : [{ ...child, id: 14 }],
+          info: {
+            page: config.params.page,
+            per_page: 100,
+            total_records: 3,
+            more_records: config.params.page === 1,
+          },
+        },
+      };
+    },
+  });
+  const records = await service.getTestSubCategories(
+    { ownerId: 7, categoryId: 3, activeOnly: true },
+    controller.signal,
+  );
+  assert.deepEqual(plain(records.map((item) => item.id)), [13, 14]);
+  assert.deepEqual(
+    queries.map((query) => query.page),
+    [1, 2],
+  );
+  assert.equal(
+    queries[0].filter,
+    "created_by:eq:7,category:eq:3,is_active:eq:true",
+  );
+  assert.equal(queries[0].sort, "order,name,id");
+  assert.equal(queries[0].per_page, 100);
+  await assert.rejects(
+    service.getTestSubCategories({ ownerId: 0 }),
+    /Invalid record ID/,
+  );
+  assert.equal(queries.length, 2);
+});
+
+test("subcategory mutations use their own endpoints and preserve backend deletion errors", async () => {
+  const writes = [];
+  const service = loadService("../src/services/test-series.service.ts", {
+    post: async (path, payload) => {
+      writes.push([path, payload]);
+    },
+    patch: async (path, payload) => {
+      writes.push([path, payload]);
+    },
+    delete: async () => {
+      throw new Error(
+        "Sub category has test series. Delete or move them first.",
+      );
+    },
+  });
+  await service.saveTestRecord("sub-categories", {
+    category: 3,
+    name: "SSC Pre 2027",
+    order: 0,
+  });
+  await service.saveTestRecord("sub-categories", { name: "SSC Pre 2028" }, 13);
+  assert.equal(writes[0][0], "/test-series/sub-categories");
+  assert.equal(writes[1][0], "/test-series/sub-categories/13");
+  await assert.rejects(
+    service.deleteTestRecord("sub-categories", 13),
+    /Sub category has test series/,
+  );
+});
+
+test("catalog filters use documented fields and sort values and reject injected IDs", () => {
+  assert.deepEqual(
+    catalogHelpers.testCatalogConditions({
+      category: "3",
+      subCategory: "13",
+      activity: "is_saved",
+      sort: "-id",
+    }),
+    ["category:eq:3", "sub_category:eq:13", "is_saved:eq:true"],
+  );
+  for (const activity of ["is_saved", "is_liked", "is_attempted"])
+    assert.deepEqual(
+      catalogHelpers.testCatalogConditions({
+        ...catalogHelpers.defaultTestFilters,
+        activity,
+      }),
+      [`${activity}:eq:true`],
+    );
+  for (const value of [
+    "3,is_active:eq:false",
+    "-1",
+    "1.5",
+    "0",
+    ["3"],
+    undefined,
+  ])
+    assert.equal(catalogHelpers.parseTestFilterId(value), "");
+  assert.equal(
+    catalogHelpers.testCatalogSort("-average_rating,id"),
+    "-average_rating,id",
+  );
+  assert.equal(catalogHelpers.testCatalogSort("-explanation"), "-id");
 });

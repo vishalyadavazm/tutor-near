@@ -46,6 +46,11 @@ export default function TestSeriesShell({ children }: { children: ReactNode }) {
     { href: "/test-series/saved", label: "Saved tests" },
     { href: "/test-series/feedback", label: "Test feedback" },
     ...(!student &&
+    (access.can("test_sub_category", "read") ||
+      access.can("test_sub_category", "create"))
+      ? [{ href: "/test-series/sub-categories", label: "Subcategories" }]
+      : []),
+    ...(!student &&
     (access.can("test_category", "read") ||
       access.can("test_category", "create"))
       ? [{ href: "/test-series/categories", label: "Categories" }]

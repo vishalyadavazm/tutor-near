@@ -1,6 +1,7 @@
 "use client";
 
 import AccountActions from "@/components/common/AccountActions";
+import NotesLink from "@/components/notes/NotesLink";
 
 import { notifySuccess } from "@/lib/notifications";
 
@@ -543,6 +544,7 @@ export default function TeacherProfile() {
           {/* Right */}
           <div className="flex flex-wrap items-center gap-2">
             <MyTestSeriesLink />
+            <NotesLink mine />
             <button
               onClick={handleSave}
               disabled={saving}

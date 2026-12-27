@@ -1,6 +1,7 @@
 "use client";
 
 import AccountActions from "@/components/common/AccountActions";
+import NotesLink from "@/components/notes/NotesLink";
 
 import ListPagination from "@/components/common/ListPagination";
 
@@ -771,7 +772,7 @@ export default function StudentHome({
 
       {/* ── Topbar ── */}
       <nav className="bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="mx-auto flex min-h-16 max-w-[1400px] items-center gap-2 px-3 py-2 sm:h-16 sm:gap-4 sm:px-5 sm:py-0">
+        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center gap-2 px-3 py-2 sm:gap-4 sm:px-5 xl:h-16 xl:flex-nowrap xl:py-0">
           {/* Logo */}
           <Link href="/student" className="flex items-center gap-2 shrink-0">
             <div
@@ -794,7 +795,7 @@ export default function StudentHome({
           </Link>
 
           {/* Inline search */}
-          <div className="flex min-w-[96px] flex-1 flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 transition-colors hover:border-orange-300 focus-within:border-orange-400 sm:min-w-0 sm:flex-nowrap">
+          <div className="order-last flex w-full min-w-[96px] flex-auto flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 transition-colors hover:border-orange-300 focus-within:border-orange-400 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 sm:flex-nowrap">
             <Select
               aria-label="Tutor search field"
               value={searchField}
@@ -846,6 +847,7 @@ export default function StudentHome({
           {/* Right */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <TestSeriesLink />
+            <NotesLink />
             <Link href="/student/enquiries" aria-label="My enquiries" title="My enquiries" className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50">
               <AiOutlineMessage className="h-4.5 w-4.5" />
             </Link>

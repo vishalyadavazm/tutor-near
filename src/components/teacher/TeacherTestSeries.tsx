@@ -74,6 +74,12 @@ export default function TeacherTestSeries({
               My test series
             </Link>
           )}
+          {(access.can("test_sub_category", "read") ||
+            access.can("test_sub_category", "create")) && (
+            <Link href="/test-series/sub-categories" className={secondary}>
+              My subcategories
+            </Link>
+          )}
           {access.can("test_attempt", "read") && (
             <Link href="/test-series/attempts" className={secondary}>
               My attempts

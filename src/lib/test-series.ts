@@ -1,4 +1,10 @@
-export type TestModule = "test_category" | "test_series" | "test_attempt";
+export type TestModule =
+  | "test_category"
+  | "test_sub_category"
+  | "test_series"
+  | "test_attempt"
+  | "note_category"
+  | "notes";
 export type PermissionAction = "create" | "read" | "update" | "delete";
 export type PermissionRole = "Teacher" | "Student" | "Parent" | "Staff";
 export interface PermissionFlags {
@@ -32,9 +38,20 @@ export interface TestCategory {
   description: string;
   is_active: boolean;
 }
+export interface TestSubCategory {
+  id: number;
+  category: TestRef;
+  name: string;
+  description: string;
+  order: number;
+  is_active: boolean;
+  test_count: number;
+  created_by?: TestCreatorRef | null;
+}
 export interface TestSeries {
   id: number;
   category: TestRef;
+  sub_category?: TestRef | null;
   name: string;
   description: string;
   duration_minutes: number | null;
@@ -145,6 +162,20 @@ export function canManageTest(
   return (
     permitted(account, "test_series", action) &&
     (!!account?.is_admin || ownsTest(series, accountEmail, account?.id))
+  );
+}
+
+export function canManageSubCategory(
+  account: MyPermissions | null,
+  record: TestSubCategory,
+  action: PermissionAction,
+): boolean {
+  return (
+    permitted(account, "test_sub_category", action) &&
+    (!!account?.is_admin ||
+      (Number.isSafeInteger(account?.id) &&
+        (account?.id ?? 0) > 0 &&
+        record.created_by?.id === account?.id))
   );
 }
 

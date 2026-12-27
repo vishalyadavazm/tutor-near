@@ -4,14 +4,16 @@ import {
   questionPayload,
   type QuestionDraft,
   type TestCategory,
+  type TestSubCategory,
   type TestSeries,
   type TestQuestion,
   type TestPage,
 } from "@/lib/test-series";
 
-export type TestKind = "categories" | "series" | "questions";
+export type TestKind = "categories" | "sub-categories" | "series" | "questions";
 export type TestRecords = {
   categories: TestCategory;
+  "sub-categories": TestSubCategory;
   series: TestSeries;
   questions: TestQuestion;
 };
@@ -23,6 +25,7 @@ export interface TestListQuery {
 }
 const endpoints = {
   categories: API.TEST_CATEGORIES,
+  "sub-categories": API.TEST_SUB_CATEGORIES,
   series: API.TEST_SERIES,
   questions: API.TEST_QUESTIONS,
 };
@@ -48,7 +51,12 @@ export async function getTestPage<K extends TestKind>(
     params: {
       page: 1,
       per_page: 10,
-      sort: kind === "questions" ? "order,id" : "-id",
+      sort:
+        kind === "questions"
+          ? "order,id"
+          : kind === "sub-categories"
+            ? "order,name,id"
+            : "-id",
       ...query,
     },
     signal,
@@ -73,12 +81,54 @@ export async function getTestRecord<K extends TestKind>(
 }
 
 export async function saveTestRecord(
-  kind: "categories" | "series",
+  kind: "categories" | "sub-categories" | "series",
   payload: object,
   id?: number,
 ): Promise<void> {
   if (id) await api.patch(`${endpoints[kind]}/${recordId(id)}`, payload);
   else await api.post(endpoints[kind], payload);
+}
+
+/** Fetch all bounded pages for dropdowns. Omit ownerId only for browsing or Admin. */
+export async function getTestSubCategories(
+  options: { ownerId?: number; categoryId?: number; activeOnly?: boolean } = {},
+  signal?: AbortSignal,
+): Promise<TestSubCategory[]> {
+  const filter = [
+    options.ownerId !== undefined
+      ? `created_by:eq:${recordId(options.ownerId)}`
+      : "",
+    options.categoryId !== undefined
+      ? `category:eq:${recordId(options.categoryId)}`
+      : "",
+    options.activeOnly ? "is_active:eq:true" : "",
+  ]
+    .filter(Boolean)
+    .join(",");
+  const records: TestSubCategory[] = [];
+  for (let page = 1; ; page += 1) {
+    const result = await getTestPage(
+      "sub-categories",
+      {
+        page,
+        per_page: 100,
+        sort: "order,name,id",
+        ...(filter ? { filter } : {}),
+      },
+      signal,
+    );
+    records.push(
+      ...result.data.filter(
+        (item) =>
+          (options.ownerId === undefined ||
+            item.created_by?.id === options.ownerId) &&
+          (options.categoryId === undefined ||
+            item.category.id === options.categoryId) &&
+          (!options.activeOnly || item.is_active),
+      ),
+    );
+    if (!result.info.more_records || !result.data.length) return records;
+  }
 }
 
 export async function saveQuestion(

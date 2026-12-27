@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as catalogHelpers from "../src/lib/test-catalog.ts";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -379,6 +380,9 @@ function harness(
       if (name === "./TestFeedback") return { FeedbackButton: () => null, SeriesFeedbackButton: () => null };
       if (name === "./AttemptResult.module.css") return { __esModule: true, default: { enter: "result-enter", medal: "result-medal", scoreBar: "result-score", celebration: "result-celebration", confetti: "result-confetti" } };
       if (name === "react-icons/fi") return new Proxy({}, { get: () => () => null });
+      if (name === "@/lib/test-catalog") return catalogHelpers;
+      if (name === "./TestCatalogFilters") return "catalog-filters";
+      if (name === "./SubCategoryForm") return "subcategory-form";
       if (name === "next/link") return Link;
       if (name === "@/components/common/BackLink") return Link;
       if (name === "next/navigation")
@@ -545,7 +549,7 @@ test("a teacher profile lists only that teacher's published tests and retains th
   assert.match(markup, /Asha inactive test/);
   assert.match(markup, />Inactive</);
   assert.doesNotMatch(markup, /DRAFT PRIVATE|OTHER TEACHER|UNKNOWN CREATOR|Edit test|Delete test|Create test/);
-  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, filter: "is_published:eq:true,created_by:eq:24" });
+  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, sort: "-id", filter: "is_published:eq:true,created_by:eq:24" });
   const pagination = find(view.render(), (node) => node.props?.onPage);
   assert.equal(pagination.props.info.total_records, 22);
   pagination.props.onPage(3);
@@ -555,7 +559,7 @@ test("a teacher profile lists only that teacher's published tests and retains th
   find(view.render(), (node) => node.type === "input" && node.props.type === "search").props.onChange({ target: { value: "Physics" } });
   find(view.render(), (node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   view.render();
-  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, filter: "is_published:eq:true,created_by:eq:24,name:contains:Physics" });
+  assert.deepEqual(queries.at(-1), { page: 1, per_page: 10, sort: "-id", filter: "is_published:eq:true,created_by:eq:24,name:contains:Physics" });
   find(view.render(), (node) => node.props?.onPage).props.onPage(2);
   view.render();
   assert.equal(queries.at(-1).page, 2);

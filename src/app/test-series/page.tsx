@@ -1,9 +1,17 @@
 import SeriesList from "@/components/test-series/SeriesList";
+import { parseTestFilterId } from "@/lib/test-catalog";
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ sub_category?: string | string[] }>;
+}) {
+  const initialSubCategory = parseTestFilterId(
+    (await searchParams).sub_category,
+  );
   return (
     <main>
-      <SeriesList />
+      <SeriesList initialSubCategory={initialSubCategory} />
     </main>
   );
 }
