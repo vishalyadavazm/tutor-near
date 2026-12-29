@@ -305,7 +305,7 @@ function Categories() {
       {deleting && (
         <ConfirmDelete
           title="Delete category"
-          description={`Delete “${deleting.name}”? Categories containing tests must be emptied first.`}
+          description={`Delete “${deleting.name}”? Move or delete its subcategories first. Categories containing subcategories cannot be deleted.`}
           onClose={() => setDeleting(null)}
           onDelete={async () => {
             if (!access.can("test_category", "delete"))

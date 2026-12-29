@@ -1,19 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Select from "@/components/ui/Select";
-import {
-  canManageTest,
-  ownsTest,
-  type TestCategory,
-  type TestSeries,
-} from "@/lib/test-series";
-import {
-  deleteTestRecord,
-  getActiveTestCategories,
-  testFilter,
-} from "@/services/test-series.service";
+import { canManageTest, ownsTest, type TestSeries } from "@/lib/test-series";
+import { deleteTestRecord, testFilter } from "@/services/test-series.service";
 import { notifySuccess } from "@/lib/notifications";
 import { ModuleGate, usePermissions } from "./PermissionsProvider";
 import LeaderboardButton from "./Leaderboard";
@@ -34,24 +25,32 @@ import {
 } from "./TestUI";
 import SeriesForm from "./SeriesForm";
 import StudentTests from "./StudentTests";
+import TestCatalogFilters from "./TestCatalogFilters";
+import {
+  defaultTestFilters,
+  testCatalogConditions,
+  testCatalogSort,
+} from "@/lib/test-catalog";
 
 function Tests({
   basePath,
   mineOnly = false,
+  initialSubCategory = "",
 }: {
   basePath: string;
   mineOnly?: boolean;
+  initialSubCategory?: string;
 }) {
   const access = usePermissions();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [filters, setFilters] = useState({
+    ...defaultTestFilters,
+    subCategory: initialSubCategory,
+  });
   const [publication, setPublication] = useState("");
   const [searchError, setSearchError] = useState("");
-  const [categories, setCategories] = useState<TestCategory[]>([]);
-  const [categoryError, setCategoryError] = useState("");
-  const [categoryRevision, setCategoryRevision] = useState(0);
   const [editing, setEditing] = useState<TestSeries | "new" | null>(null);
   const [deleting, setDeleting] = useState<TestSeries | null>(null);
   const ownerId = access.account?.id;
@@ -62,11 +61,12 @@ function Tests({
     "series",
     {
       page,
+      sort: testCatalogSort(filters.sort),
       filter:
         [
           mineOnly && ownerKnown ? `created_by:eq:${ownerId}` : "",
           query,
-          category ? `category:eq:${category}` : "",
+          ...testCatalogConditions(filters),
           publication ? `is_published:eq:${publication}` : "",
         ]
           .filter(Boolean)
@@ -77,24 +77,6 @@ function Tests({
   const records = mineOnly
     ? list.data.filter((record) => record.created_by?.id === ownerId)
     : list.data;
-  const canReadCategories = access.can("test_category", "read");
-  useEffect(() => {
-    if (!canReadCategories) return;
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const result = await getActiveTestCategories(controller.signal);
-        if (!controller.signal.aborted) {
-          setCategories(result);
-          setCategoryError("");
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) setCategoryError(errorText(error));
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [canReadCategories, categoryRevision]);
   return (
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -149,6 +131,19 @@ function Tests({
               Test categories
             </Link>
           )}
+          {(access.can("test_sub_category", "read") ||
+            access.can("test_sub_category", "create")) && (
+            <Link
+              href={
+                basePath.startsWith("/admin/")
+                  ? "/admin/test-sub-categories"
+                  : "/test-series/sub-categories"
+              }
+              className={secondary}
+            >
+              Subcategories
+            </Link>
+          )}
           {access.can("test_series", "create") && (
             <button
               type="button"
@@ -187,24 +182,6 @@ function Tests({
                 placeholder="Search tests by name"
                 className={`${input} !mt-0 min-w-44 flex-1`}
               />
-              {access.can("test_category", "read") && (
-                <Select
-                  aria-label="Filter test category"
-                  value={category}
-                  onValueChange={(value) => {
-                    setCategory(value);
-                    setPage(1);
-                  }}
-                  options={[
-                    { value: "", label: "All categories" },
-                    ...categories.map((item) => ({
-                      value: item.id,
-                      label: item.name,
-                    })),
-                  ]}
-                  className="w-48"
-                />
-              )}
               <Select
                 aria-label="Publication status"
                 value={publication}
@@ -228,7 +205,7 @@ function Tests({
                 onClick={() => {
                   setSearch("");
                   setQuery("");
-                  setCategory("");
+                  setFilters({ ...defaultTestFilters });
                   setPublication("");
                   setSearchError("");
                   setPage(1);
@@ -238,16 +215,16 @@ function Tests({
                 Reset
               </button>
             </div>
-            <ErrorNote message={searchError || categoryError} />
-            {categoryError && (
-              <button
-                type="button"
-                onClick={() => setCategoryRevision((value) => value + 1)}
-                className="text-xs text-brand-orange underline"
-              >
-                Retry categories
-              </button>
-            )}
+            <div className="mt-3">
+              <TestCatalogFilters
+                value={filters}
+                onChange={(value) => {
+                  setFilters(value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <ErrorNote message={searchError} />
           </form>
           <ErrorNote message={list.error} />
           {list.error && (
@@ -276,13 +253,18 @@ function Tests({
                         </Flag>
                         {!series.is_active && <Flag>Inactive</Flag>}
                         <span className="px-1 py-1 text-xs text-gray-500">
-                          {series.category?.name}
+                          {[series.category?.name, series.sub_category?.name]
+                            .filter(Boolean)
+                            .join(" / ")}
                         </span>
                       </div>
                       <h2 className="text-lg font-semibold text-brand-navy">
                         {series.name}
                       </h2>
-                      <TestCreator creator={series.created_by} className="mt-2" />
+                      <TestCreator
+                        creator={series.created_by}
+                        className="mt-2"
+                      />
                       {series.description && (
                         <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-gray-500">
                           {series.description}
@@ -368,7 +350,7 @@ function Tests({
             if (editing === "new") {
               setSearch("");
               setQuery("");
-              setCategory("");
+              setFilters({ ...defaultTestFilters });
               setPublication("");
               setSearchError("");
             }
@@ -404,9 +386,11 @@ function Tests({
 export default function SeriesList({
   basePath = "/test-series",
   mineOnly = false,
+  initialSubCategory = "",
 }: {
   basePath?: string;
   mineOnly?: boolean;
+  initialSubCategory?: string;
 }) {
   const access = usePermissions();
   if (
@@ -414,13 +398,14 @@ export default function SeriesList({
       access.account?.profile_type?.toLowerCase() ?? "",
     )
   )
-    return <StudentTests />;
+    return <StudentTests initialSubCategory={initialSubCategory} />;
   return (
     <ModuleGate module="test_series">
       <Tests
-        key={mineOnly ? "mine" : "all"}
+        key={`${mineOnly ? "mine" : "all"}:${initialSubCategory}`}
         basePath={basePath}
         mineOnly={mineOnly}
+        initialSubCategory={initialSubCategory}
       />
     </ModuleGate>
   );

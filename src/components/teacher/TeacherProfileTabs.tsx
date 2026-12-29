@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { FiBookOpen, FiUser } from "react-icons/fi";
+import { FiBookOpen, FiFileText, FiUser } from "react-icons/fi";
 import { usePermissions } from "@/components/test-series/PermissionsProvider";
 import { TeacherPublishedTests } from "@/components/test-series/StudentTests";
+import NotesCatalog from "@/components/notes/NotesCatalog";
 
-type Tab = "overview" | "tests";
+type Tab = "overview" | "tests" | "notes";
 
 export default function TeacherProfileTabs({
   teacherId,
@@ -23,18 +24,28 @@ export default function TeacherProfileTabs({
   const access = usePermissions();
   const [selected, setSelected] = useState<Tab>(initialTab);
   const [testsOpened, setTestsOpened] = useState(initialTab === "tests");
+  const [notesOpened, setNotesOpened] = useState(initialTab === "notes");
   const prefix = useId();
   const canViewTests = !access.error && access.can("test_series", "read");
-  const active = selected === "tests" && !canViewTests ? "overview" : selected;
+  const canViewNotes = !access.error && access.can("notes", "read");
+  const active =
+    (selected === "tests" && !canViewTests) ||
+    (selected === "notes" && !canViewNotes)
+      ? "overview"
+      : selected;
   const tabs = [
     { key: "overview" as const, label: "Overview", icon: FiUser },
     ...(canViewTests
       ? [{ key: "tests" as const, label: "Test series", icon: FiBookOpen }]
       : []),
+    ...(canViewNotes
+      ? [{ key: "notes" as const, label: "Notes", icon: FiFileText }]
+      : []),
   ];
   function activate(tab: Tab) {
     setSelected(tab);
     if (tab === "tests") setTestsOpened(true);
+    if (tab === "notes") setNotesOpened(true);
   }
   return (
     <div className="min-w-0">
@@ -111,6 +122,20 @@ export default function TeacherProfileTabs({
               teacherId={teacherId}
               teacherName={teacherName}
             />
+          )}
+        </div>
+      )}
+      {canViewNotes && (
+        <div
+          id={`${prefix}-notes-panel`}
+          role="tabpanel"
+          aria-labelledby={`${prefix}-notes-tab`}
+          hidden={active !== "notes"}
+          tabIndex={0}
+          className="mt-4 rounded-xl focus-visible:outline-2 focus-visible:outline-brand-orange"
+        >
+          {notesOpened && (
+            <NotesCatalog creatorId={teacherId} creatorName={teacherName} />
           )}
         </div>
       )}

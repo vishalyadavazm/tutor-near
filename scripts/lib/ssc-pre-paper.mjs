@@ -149,10 +149,36 @@ export async function uploadPaper(
         "Multiple matching tests exist. Use --resume-id with the intended draft ID.",
       );
     if (!candidates.length) {
+      const subCategoryName = "SSC CGL Tier-I Practice";
+      const findSubCategories = () =>
+        allPages(
+          api,
+          "/test-series/sub-categories",
+          `category:eq:${category.id},created_by:eq:${identity.id},name:eq:${subCategoryName}`,
+        );
+      let subCategories = await findSubCategories();
+      if (!subCategories.length) {
+        await api("POST", "/test-series/sub-categories", {
+          category: category.id,
+          name: subCategoryName,
+          description: "Original SSC CGL Tier-I practice papers.",
+          order: 0,
+        });
+        subCategories = await findSubCategories();
+      }
+      const subCategory = subCategories.length === 1 ? subCategories[0] : null;
+      if (
+        !subCategory?.is_active ||
+        subCategory.created_by?.id !== identity.id ||
+        subCategory.category?.id !== category.id
+      )
+        throw new Error(
+          "An active owned SSC subcategory could not be confirmed. Review subcategories in Admin before retrying.",
+        );
       await api("POST", "/test-series/series", {
         name: paper.name,
         description: paper.description,
-        category: category.id,
+        sub_category: subCategory.id,
         duration_minutes: paper.duration_minutes,
         is_active: true,
         is_published: false,

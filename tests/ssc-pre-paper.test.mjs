@@ -81,11 +81,12 @@ function backend({ failAfterQuestion, admin = true } = {}) {
         data: [{ id: 10, name: "SSC", is_active: true }],
         info: { more_records: false },
       };
+    if (method === "GET" && route === "/test-series/sub-categories") return { data: [{ id: 20, name: "SSC CGL Tier-I Practice", category: { id: 10, name: "SSC" }, created_by: { id: 2 }, is_active: true }], info: { more_records: false } };
     if (method === "POST" && route === "/test-series/series") {
       state.series = {
         ...body,
         id: 50,
-        category: { id: body.category, name: "SSC" },
+        category: { id: 10, name: "SSC" }, sub_category: { id: body.sub_category, name: "SSC CGL Tier-I Practice" },
         created_by: { id: 2 },
       };
       return { status: "created successfully" };

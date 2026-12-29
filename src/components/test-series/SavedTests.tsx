@@ -94,7 +94,9 @@ function SavedList() {
                 {series ? (
                   <>
                     <p className="mt-2 text-xs font-medium text-brand-orange">
-                      {series.category?.name}
+                      {[series.category?.name, series.sub_category?.name]
+                        .filter(Boolean)
+                        .join(" / ")}
                     </p>
                     <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-gray-500">
                       {series.description}

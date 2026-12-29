@@ -1,6 +1,7 @@
 "use client";
 
 import AccountActions from "@/components/common/AccountActions";
+import NotesLink from "@/components/notes/NotesLink";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -217,6 +218,8 @@ export default function TeacherDashboard() {
             ))}
             <MyTestSeriesLink sidebar />
             <BrowseTestSeriesLink sidebar />
+            <NotesLink sidebar mine />
+            <NotesLink sidebar />
             <Link href="/teachers" className={linkStyle}>
               <FiSearch className="h-4 w-4" />
               Browse teachers
@@ -237,6 +240,8 @@ export default function TeacherDashboard() {
             </Link>
             <MyTestSeriesLink />
             <BrowseTestSeriesLink />
+            <NotesLink mine />
+            <NotesLink />
             <Link
               href="/teachers"
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600"

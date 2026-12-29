@@ -35,6 +35,7 @@ function harness(initialTab) {
   const state = [];
   let cursor = 0;
   let canRead = true;
+  let canReadNotes = false;
   let testRenders = 0;
   const exports = {};
   vm.runInNewContext(code, {
@@ -59,9 +60,11 @@ function harness(initialTab) {
         return {
           FiUser: () => null,
           FiBookOpen: () => null,
+          FiFileText: () => null,
         };
       if (name === "@/components/test-series/PermissionsProvider")
-        return { usePermissions: () => ({ error: "", can: () => canRead }) };
+        return { usePermissions: () => ({ error: "", can: (module) => module === "notes" ? canReadNotes : canRead }) };
+      if (name === "@/components/notes/NotesCatalog") return function Notes(props) { return React.createElement("div", { "data-notes-teacher": props.creatorId }, "Teacher notes"); };
       if (name === "@/components/test-series/StudentTests")
         return {
           TeacherPublishedTests: function Tests({ teacherId, teacherName }) {
@@ -93,6 +96,7 @@ function harness(initialTab) {
     allow: (value) => {
       canRead = value;
     },
+    allowNotes(value) { canReadNotes = value; },
     click(key) {
       find(tree(), (node) => node.props?.["data-tab"] === key).props.onClick();
     },
@@ -217,4 +221,29 @@ test("tabs support arrow, Home and End navigation with matching accessible panel
   press("overview", "End", "tests");
   press("tests", "Home", "overview");
   press("overview", "ArrowLeft", "tests");
+});
+
+
+test("teacher notes load only on their tab, preserve creator scope, and honor revoked read access", () => {
+  const view = harness();
+  assert.equal(view.panel("notes"), null);
+  view.allowNotes(true);
+  assert.equal(view.panel("notes").props.hidden, true);
+  assert.doesNotMatch(view.html(), /Teacher notes/);
+  view.click("notes");
+  assert.equal(view.panel("notes").props.hidden, false);
+  assert.match(view.html(), /data-notes-teacher="24"/);
+  view.click("overview");
+  assert.ok(view.panel("notes").props.children);
+  view.click("notes");
+  view.allowNotes(false);
+  assert.equal(view.panel("notes"), null);
+  assert.equal(view.panel("overview").props.hidden, false);
+});
+
+test("a creator link from a note opens the notes tab directly", () => {
+  const view = harness("notes");
+  view.allowNotes(true);
+  assert.equal(view.panel("notes").props.hidden, false);
+  assert.match(view.html(), /Teacher notes/);
 });

@@ -8,7 +8,12 @@ export default async function TeacherProfilePage({
   searchParams: Promise<{ tab?: string | string[] }>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const initialTab = query.tab === "tests" ? "tests" : "overview";
+  const initialTab =
+    query.tab === "tests"
+      ? "tests"
+      : query.tab === "notes"
+        ? "notes"
+        : "overview";
   return (
     <TeacherPublicProfile
       key={`${id}:${initialTab}`}

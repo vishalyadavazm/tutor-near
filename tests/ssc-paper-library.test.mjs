@@ -188,12 +188,13 @@ test("batch upload creates four owned drafts, verifies 120 questions and skips a
         info: { more_records: false },
       };
     if (method === "POST") writes += 1;
+    if (method === "GET" && route === "/test-series/sub-categories") return { data: [{ id: 20, name: "SSC CGL Tier-I Practice", category: { id: 10, name: "SSC" }, created_by: { id: 2 }, is_active: true }], info: { more_records: false } };
     if (method === "POST" && route === "/test-series/series") {
       const id = records.size + 50;
       records.set(id, {
         ...body,
         id,
-        category: { id: body.category },
+        category: { id: 10 }, sub_category: { id: body.sub_category },
         created_by: { id: 2 },
       });
       questions.set(id, []);

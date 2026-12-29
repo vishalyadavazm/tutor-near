@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as catalogHelpers from "../src/lib/test-catalog.ts";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -336,6 +337,9 @@ function harness(
       if (name === "react/jsx-runtime") return jsx;
       if (name.startsWith("react-icons/"))
         return new Proxy({}, { get: () => () => null });
+      if (name === "@/lib/test-catalog") return catalogHelpers;
+      if (name === "./TestCatalogFilters") return "catalog-filters";
+      if (name === "./SubCategoryForm") return "subcategory-form";
       if (name === "next/link")
         return ({ children, ...rest }) =>
           React.createElement("a", rest, children);

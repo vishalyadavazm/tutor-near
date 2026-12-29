@@ -384,7 +384,9 @@ function Details({ id, basePath }: { id: number; basePath: string }) {
                     </Flag>
                     {!series.is_active && <Flag>Inactive</Flag>}
                     <span className="py-1 text-xs text-gray-500">
-                      {series.category?.name}
+                      {[series.category?.name, series.sub_category?.name]
+                        .filter(Boolean)
+                        .join(" / ")}
                     </span>
                   </div>
                   <h1 className="text-2xl font-bold text-brand-navy">
