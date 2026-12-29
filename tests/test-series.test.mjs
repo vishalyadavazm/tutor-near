@@ -8,6 +8,8 @@ import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { API } from "../src/constants/api.ts";
+import { collectAllOptions } from "../src/lib/collect-options.ts";
+import { createSharedOptions } from "../src/lib/shared-options.ts";
 import {
   permitted,
   ownsTest,
@@ -74,6 +76,8 @@ function loadService(path, api) {
       if (name === "@/lib/axios") return api;
       if (name === "@/constants/api") return { API };
       if (name === "@/lib/test-series") return { questionPayload };
+      if (name === "@/lib/shared-options") return { createSharedOptions };
+      if (name === "@/utils/auth") return { getAuthSessionIdSnapshot: () => null };
       throw new Error(name);
     },
   });
@@ -367,20 +371,12 @@ test("test listing sends bounded backend pagination, filters and cancellation", 
   );
 });
 
-test("category choices fetch all active pages and mutations use the correct methods", async () => {
+test("category choices use one complete-options request and mutations use the correct methods", async () => {
   const calls = [];
   const service = loadService("../src/services/test-series.service.ts", {
     get: async (path, config) => {
       calls.push({ path, params: config.params });
-      return {
-        data: {
-          data: [{ id: config.params.page, name: "SSC", is_active: true }],
-          info: {
-            page: config.params.page,
-            more_records: config.params.page === 1,
-          },
-        },
-      };
+      return { data: { data: [{ id: 1, name: "SSC", is_active: true }, { id: 2, name: "Banking", is_active: true }] } };
     },
     post: async (path, body) => {
       calls.push({ method: "POST", path, body });
@@ -393,7 +389,9 @@ test("category choices fetch all active pages and mutations use the correct meth
     },
   });
   assert.equal((await service.getActiveTestCategories()).length, 2);
-  assert.equal(calls[0].params.filter, "is_active:eq:true");
+  assert.equal(calls[0].path, API.TEST_OPTIONS);
+  assert.equal(calls[0].params.kind, "categories");
+  assert.equal(calls[0].params.active_only, true);
   await service.saveTestRecord("series", {
     category: 3,
     name: "SSC Mock 1",
@@ -402,10 +400,10 @@ test("category choices fetch all active pages and mutations use the correct meth
   await service.saveTestRecord("series", { is_published: true }, 5);
   await service.saveQuestion(draft(), 9);
   await service.deleteTestRecord("series", 5);
-  assert.equal(calls[2].path, "/test-series/series");
-  assert.equal(calls[3].path, "/test-series/series/5");
-  assert.equal(calls[4].path, "/test-series/questions/9");
-  assert.equal(calls[5].method, "DELETE");
+  assert.equal(calls[1].path, "/test-series/series");
+  assert.equal(calls[2].path, "/test-series/series/5");
+  assert.equal(calls[3].path, "/test-series/questions/9");
+  assert.equal(calls[4].method, "DELETE");
   await assert.rejects(
     service.deleteTestRecord("questions", NaN),
     /Invalid record/,
@@ -568,57 +566,24 @@ test("subcategory ownership uses user IDs and the new module permission", () => 
   assert.equal(canManageSubCategory(admin, own, "delete"), true);
 });
 
-test("subcategory dropdown fetches every bounded page with the owner filter and cancellation", async () => {
+test("subcategory dropdowns request complete options once with owner, category and cancellation", async () => {
   const queries = [];
   const controller = new AbortController();
-  const child = {
-    id: 13,
-    name: "SSC Pre 2027",
-    category: { id: 3, name: "SSC" },
-    is_active: true,
-    created_by: { id: 7 },
-  };
+  const child = { id: 13, name: "SSC Pre 2027", category: { id: 3, name: "SSC" }, is_active: true, created_by: { id: 7 } };
   const service = loadService("../src/services/test-series.service.ts", {
     get: async (path, config) => {
-      assert.equal(path, "/test-series/sub-categories");
+      assert.equal(path, API.TEST_OPTIONS);
+      assert.equal(config.baseURL, "");
       assert.equal(config.signal, controller.signal);
       queries.push(plain(config.params));
-      return {
-        data: {
-          data:
-            config.params.page === 1
-              ? [child, { ...child, id: 99, created_by: { id: 99 } }]
-              : [{ ...child, id: 14 }],
-          info: {
-            page: config.params.page,
-            per_page: 100,
-            total_records: 3,
-            more_records: config.params.page === 1,
-          },
-        },
-      };
+      return { data: { data: [child, { ...child, id: 99, created_by: { id: 99 } }, { ...child, id: 14 }] } };
     },
   });
-  const records = await service.getTestSubCategories(
-    { ownerId: 7, categoryId: 3, activeOnly: true },
-    controller.signal,
-  );
+  const records = await service.getTestSubCategories({ ownerId: 7, categoryId: 3, activeOnly: true }, controller.signal);
   assert.deepEqual(plain(records.map((item) => item.id)), [13, 14]);
-  assert.deepEqual(
-    queries.map((query) => query.page),
-    [1, 2],
-  );
-  assert.equal(
-    queries[0].filter,
-    "created_by:eq:7,category:eq:3,is_active:eq:true",
-  );
-  assert.equal(queries[0].sort, "order,name,id");
-  assert.equal(queries[0].per_page, 100);
-  await assert.rejects(
-    service.getTestSubCategories({ ownerId: 0 }),
-    /Invalid record ID/,
-  );
-  assert.equal(queries.length, 2);
+  assert.deepEqual(queries, [{ kind: "sub-categories", owner_id: 7, category_id: 3, active_only: true }]);
+  await assert.rejects(service.getTestSubCategories({ ownerId: 0 }), /Invalid record ID/);
+  assert.equal(queries.length, 1);
 });
 
 test("subcategory mutations use their own endpoints and preserve backend deletion errors", async () => {
@@ -648,6 +613,40 @@ test("subcategory mutations use their own endpoints and preserve backend deletio
     service.deleteTestRecord("sub-categories", 13),
     /Sub category has test series/,
   );
+});
+
+test("server dropdown collection stops at totals even when more_records stays true", async () => {
+  let reads = 0;
+  const records = await collectAllOptions(async (page) => {
+    reads++;
+    return { data: [{ id: 13 }], info: { page, total_records: 1, more_records: true } };
+  });
+  assert.equal(records.length, 1);
+  assert.equal(reads, 1);
+});
+
+test("server dropdown collection rejects repeated pages", async () => {
+  let reads = 0;
+  await assert.rejects(collectAllOptions(async (page) => {
+    reads++;
+    return { data: [{ id: 13 }], info: { page, more_records: true } };
+  }), /repeated a page/);
+  assert.equal(reads, 2);
+});
+
+test("server dropdown collection detects ignored page parameters and stops on cancellation", async () => {
+  let reads = 0;
+  await assert.rejects(collectAllOptions(async () => {
+    reads++;
+    return { data: [{ id: reads }], info: { page: 1, more_records: true } };
+  }), /wrong page/);
+  assert.equal(reads, 2);
+  const controller = new AbortController();
+  await assert.rejects(collectAllOptions(async () => {
+    reads++; controller.abort();
+    return { data: [{ id: reads }], info: { page: 1, more_records: true } };
+  }, controller.signal), /abort/i);
+  assert.equal(reads, 3);
 });
 
 test("catalog filters use documented fields and sort values and reject injected IDs", () => {
@@ -682,4 +681,19 @@ test("catalog filters use documented fields and sort values and reject injected 
     "-average_rating,id",
   );
   assert.equal(catalogHelpers.testCatalogSort("-explanation"), "-id");
+});
+
+
+test("server collection loads known remaining pages in bounded batches", async () => {
+  const pages = [];
+  let active = 0, concurrent = 0;
+  const records = await collectAllOptions(async (page) => {
+    pages.push(page); active++; concurrent = Math.max(concurrent, active);
+    await new Promise((resolve) => setImmediate(resolve)); active--;
+    return { data: [0, 1].map((index) => ({ id: (page - 1) * 2 + index + 1 })),
+      info: { page, per_page: 2, total_records: 8, more_records: page < 4 } };
+  });
+  assert.deepEqual(Array.from(records, (item) => item.id), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(pages, [1, 2, 3, 4]);
+  assert.equal(concurrent, 3);
 });

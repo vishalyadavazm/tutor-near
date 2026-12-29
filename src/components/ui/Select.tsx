@@ -17,6 +17,7 @@ interface SelectProps {
   value: string | number | undefined;
   options: readonly SelectOption[];
   onValueChange: (value: string) => void;
+  onOpen?: () => void;
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
@@ -35,6 +36,7 @@ export default function Select({
   value,
   options,
   onValueChange,
+  onOpen,
   placeholder = "Select an option",
   disabled = false,
   required = false,
@@ -62,6 +64,7 @@ export default function Select({
   const isOpen = open && !disabled;
 
   function openMenu(last = false) {
+    onOpen?.();
     setActiveIndex(
       selectedIndex >= 0 && !selected?.disabled
         ? selectedIndex

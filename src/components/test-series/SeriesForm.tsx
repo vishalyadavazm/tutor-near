@@ -46,15 +46,19 @@ export default function SeriesForm({
   const [subCategory, setSubCategory] = useState(
     String(record?.sub_category?.id ?? ""),
   );
-  const [subCategories, setSubCategories] = useState<TestSubCategory[]>([]);
+  const [children, setChildren] = useState<{
+    key: string;
+    data: TestSubCategory[];
+    error: string;
+  } | null>(null);
   const [addingSubCategory, setAddingSubCategory] = useState(false);
   const [duration, setDuration] = useState(
     record?.duration_minutes == null ? "" : String(record.duration_minutes),
   );
   const [active, setActive] = useState(record?.is_active ?? true);
   const [categories, setCategories] = useState<TestCategory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoryError, setCategoryError] = useState("");
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,40 +71,31 @@ export default function SeriesForm({
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      setLoading(true);
-      setLoadError("");
+      setCategoriesLoading(true);
+      setCategoryError("");
       if (!canReadCategories) {
-        setLoadError(
+        setCategoryError(
           "Category read access is needed to select an active category. Contact your administrator.",
         );
-        setLoading(false);
+        setCategoriesLoading(false);
         return;
       }
       if (!canReadSubCategories || (!admin && !ownerKnown)) {
-        setLoadError(
+        setCategoryError(
           !canReadSubCategories
             ? "Subcategory read access is needed to select your subcategory."
             : "Sign in again to load your own subcategories.",
         );
-        setLoading(false);
+        setCategoriesLoading(false);
         return;
       }
       try {
-        const [records, children] = await Promise.all([
-          getActiveTestCategories(controller.signal),
-          getTestSubCategories(
-            { ...(!admin ? { ownerId } : {}), activeOnly: true },
-            controller.signal,
-          ),
-        ]);
-        if (!controller.signal.aborted) {
-          setCategories(records);
-          setSubCategories(children);
-        }
+        const records = await getActiveTestCategories(controller.signal);
+        if (!controller.signal.aborted) setCategories(records);
       } catch (error) {
-        if (!controller.signal.aborted) setLoadError(errorText(error));
+        if (!controller.signal.aborted) setCategoryError(errorText(error));
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setCategoriesLoading(false);
       }
     }
     void load();
@@ -115,7 +110,31 @@ export default function SeriesForm({
     ownerKnown,
   ]);
 
-  const choices = subCategories.filter(
+  const childKey = `${category}:${admin}:${ownerId ?? ""}:${canReadSubCategories}:${canReadCategories}:${revision}`;
+  const currentChildren = children?.key === childKey ? children : null;
+  const childrenLoading = !!category && canReadSubCategories && canReadCategories &&
+    (admin || ownerKnown) && !currentChildren;
+  const loading = categoriesLoading || childrenLoading;
+  const loadError = categoryError || currentChildren?.error || "";
+  useEffect(() => {
+    if (!category || !canReadCategories || !canReadSubCategories || (!admin && !ownerKnown)) return;
+    const controller = new AbortController();
+    getTestSubCategories({
+      categoryId: Number(category),
+      ...(!admin ? { ownerId } : {}),
+      activeOnly: true,
+    }, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setChildren({ key: childKey, data, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setChildren({ key: childKey, data: [], error: errorText(error) });
+      });
+    return () => controller.abort();
+  }, [category, canReadCategories, canReadSubCategories, admin, ownerKnown, ownerId, childKey]);
+
+  const choices = (currentChildren?.data ?? []).filter(
     (item) =>
       item.is_active &&
       categories.some((parent) => parent.id === item.category.id) &&
@@ -205,16 +224,16 @@ export default function SeriesForm({
                 onClick={() => setRevision((value) => value + 1)}
                 className={secondary}
               >
-                Retry categories
+                Retry options
               </button>
             )}
             {loading && (
               <p role="status" className="mb-4 text-sm text-gray-500">
-                Loading categories…
+                {categoriesLoading ? "Loading categories..." : "Loading subcategories..."}
               </p>
             )}
             <fieldset
-              disabled={busy || loading || !!loadError}
+              disabled={busy || categoriesLoading || !!categoryError}
               className="space-y-4"
             >
               <label className="block text-sm font-medium text-brand-navy">
@@ -232,7 +251,7 @@ export default function SeriesForm({
                 Category
                 <Select
                   aria-label="Test category"
-                  disabled={busy || loading || !!loadError}
+                  disabled={busy || categoriesLoading || !!categoryError}
                   value={category}
                   onValueChange={(value) => {
                     setCategory(value);
@@ -245,13 +264,13 @@ export default function SeriesForm({
                       label: item.name,
                     })),
                     ...(record &&
-                    !categories.some((item) => item.id === record.category.id)
+                      !categories.some((item) => item.id === record.category.id)
                       ? [
-                          {
-                            value: record.category.id,
-                            label: `${record.category.name} (current)`,
-                          },
-                        ]
+                        {
+                          value: record.category.id,
+                          label: `${record.category.name} (current)`,
+                        },
+                      ]
                       : []),
                   ]}
                   className="mt-1.5"
@@ -262,6 +281,7 @@ export default function SeriesForm({
                 <Select
                   aria-label="Test subcategory"
                   value={subCategory}
+                  disabled={!category || childrenLoading || !!currentChildren?.error}
                   onValueChange={setSubCategory}
                   className="mt-1.5"
                   options={[
@@ -270,15 +290,15 @@ export default function SeriesForm({
                       .filter((item) => String(item.category.id) === category)
                       .map((item) => ({ value: item.id, label: item.name })),
                     ...(unchanged &&
-                    !choices.some(
-                      (item) => item.id === record?.sub_category?.id,
-                    )
+                      !choices.some(
+                        (item) => item.id === record?.sub_category?.id,
+                      )
                       ? [
-                          {
-                            value: record!.sub_category!.id,
-                            label: `${record!.sub_category!.name} (current)`,
-                          },
-                        ]
+                        {
+                          value: record!.sub_category!.id,
+                          label: `${record!.sub_category!.name} (current)`,
+                        },
+                      ]
                       : []),
                   ]}
                 />

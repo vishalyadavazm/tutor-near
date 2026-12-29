@@ -66,15 +66,33 @@ export async function getNoteChoices<K extends "categories" | "sub-categories">(
   signal?: AbortSignal,
 ): Promise<NoteRecords[K][]> {
   const result: NoteRecords[K][] = [];
-  for (let page = 1; ; page += 1) {
+  const seen = new Set<number>();
+  for (let page = 1; page <= 100; page += 1) {
+    signal?.throwIfAborted();
     const response = await getNotePage(
       kind,
       { page, per_page: 100, filter: "is_active:eq:true" },
       signal,
     );
-    result.push(...response.data.filter((item) => item.is_active));
-    if (!response.info.more_records || !response.data.length) return result;
+    signal?.throwIfAborted();
+    if (response.info.page !== undefined && response.info.page !== page)
+      throw new Error("The notes options API returned the wrong page. Loading stopped.");
+    if (!response.data.length) return result;
+    const fresh = response.data.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    if (!fresh.length)
+      throw new Error("The notes options API repeated a page. Loading stopped.");
+    result.push(...fresh.filter((item) => item.is_active));
+    const total = response.info.total_records;
+    if (
+      response.info.more_records !== true ||
+      (typeof total === "number" && Number.isSafeInteger(total) && total >= 0 && seen.size >= total)
+    ) return result;
   }
+  throw new Error("Too many notes option pages were returned. Loading stopped.");
 }
 export async function saveNoteRecord(
   kind: NoteKind,

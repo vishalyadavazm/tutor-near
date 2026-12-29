@@ -43,9 +43,7 @@ function sessionSnapshot() {
   if (!getIsAuthenticatedSnapshot()) return "";
   return JSON.stringify([
     getRole(),
-    getToken(),
-    getAccountSnapshot(),
-    getAuthSessionIdSnapshot(),
+    getAuthSessionIdSnapshot() ?? getToken(),
   ]);
 }
 
@@ -54,6 +52,11 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     subscribeToRoleChanges,
     sessionSnapshot,
     () => "",
+  );
+  const profile = useSyncExternalStore(
+    subscribeToRoleChanges,
+    getAccountSnapshot,
+    () => null,
   );
   const [result, setResult] = useState<{
     session: string;
@@ -65,10 +68,7 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    let running = false;
     async function load() {
-      if (running) return;
-      running = true;
       try {
         const account = await getMyPermissions(session);
         if (!cancelled) setResult({ session, account, error: "" });
@@ -79,21 +79,11 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
             account: null,
             error: "Unable to load your permissions. Please retry.",
           });
-      } finally {
-        running = false;
       }
     }
     void load();
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 30000);
-    window.addEventListener("focus", load);
-    window.addEventListener("permissions-updated", load);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
-      window.removeEventListener("focus", load);
-      window.removeEventListener("permissions-updated", load);
     };
   }, [session, revision]);
   const current = session && result?.session === session ? result : null;
@@ -103,7 +93,7 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     permissionSessionMismatch(current.account, storedRole);
   const account = sessionMismatch ? null : (current?.account ?? null);
   const email = session
-    ? (parseAccountProfile(JSON.parse(session)[2])?.email ?? "")
+    ? (parseAccountProfile(profile)?.email ?? "")
     : "";
   return (
     <Context.Provider

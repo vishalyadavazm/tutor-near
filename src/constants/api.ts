@@ -2,6 +2,7 @@ export const API = {
   PERMISSION_ME: "/permission/me",
   PERMISSION_MATRIX: "/permission/matrix",
   PERMISSION_MODULES: "/permission/modules",
+  TEST_OPTIONS: "/api/test-series/options",
   TEST_CATEGORIES: "/test-series/categories",
   TEST_SUB_CATEGORIES: "/test-series/sub-categories",
   TEST_SERIES: "/test-series/series",

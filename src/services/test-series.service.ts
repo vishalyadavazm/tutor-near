@@ -1,5 +1,7 @@
 import api from "@/lib/axios";
 import { API } from "@/constants/api";
+import { createSharedOptions } from "@/lib/shared-options";
+import { getAuthSessionIdSnapshot } from "@/utils/auth";
 import {
   questionPayload,
   type QuestionDraft,
@@ -87,48 +89,53 @@ export async function saveTestRecord(
 ): Promise<void> {
   if (id) await api.patch(`${endpoints[kind]}/${recordId(id)}`, payload);
   else await api.post(endpoints[kind], payload);
+  if (kind === "categories" || kind === "sub-categories") dropdowns.invalidate();
 }
 
-/** Fetch all bounded pages for dropdowns. Omit ownerId only for browsing or Admin. */
+const dropdowns = createSharedOptions<unknown[]>(async (key, signal) => {
+  const { kind, ownerId, categoryId, activeOnly } = JSON.parse(key);
+  const response = await api.get<{ data: unknown[] }>(API.TEST_OPTIONS, {
+    baseURL: "",
+    params: {
+      kind,
+      ...(ownerId !== undefined ? { owner_id: ownerId } : {}),
+      ...(categoryId !== undefined ? { category_id: categoryId } : {}),
+      ...(activeOnly ? { active_only: true } : {}),
+    },
+    signal,
+    timeout: 50_000,
+  });
+  if (!Array.isArray(response.data.data)) throw new Error("Unexpected dropdown response.");
+  return response.data.data;
+}, getAuthSessionIdSnapshot);
+
+async function collectOptions<K extends "categories" | "sub-categories">(
+  kind: K,
+  options: { ownerId?: number; categoryId?: number; activeOnly?: boolean },
+  signal?: AbortSignal,
+): Promise<TestRecords[K][]> {
+  return await dropdowns.get(JSON.stringify({
+    kind,
+    ownerId: options.ownerId,
+    categoryId: options.categoryId,
+    activeOnly: !!options.activeOnly,
+  }), signal) as TestRecords[K][];
+}
+
+/** Complete choices for dropdowns; omit ownerId only for browsing or Admin. */
 export async function getTestSubCategories(
   options: { ownerId?: number; categoryId?: number; activeOnly?: boolean } = {},
   signal?: AbortSignal,
 ): Promise<TestSubCategory[]> {
-  const filter = [
-    options.ownerId !== undefined
-      ? `created_by:eq:${recordId(options.ownerId)}`
-      : "",
-    options.categoryId !== undefined
-      ? `category:eq:${recordId(options.categoryId)}`
-      : "",
-    options.activeOnly ? "is_active:eq:true" : "",
-  ]
-    .filter(Boolean)
-    .join(",");
-  const records: TestSubCategory[] = [];
-  for (let page = 1; ; page += 1) {
-    const result = await getTestPage(
-      "sub-categories",
-      {
-        page,
-        per_page: 100,
-        sort: "order,name,id",
-        ...(filter ? { filter } : {}),
-      },
-      signal,
-    );
-    records.push(
-      ...result.data.filter(
-        (item) =>
-          (options.ownerId === undefined ||
-            item.created_by?.id === options.ownerId) &&
-          (options.categoryId === undefined ||
-            item.category.id === options.categoryId) &&
-          (!options.activeOnly || item.is_active),
-      ),
-    );
-    if (!result.info.more_records || !result.data.length) return records;
-  }
+  if (options.ownerId !== undefined) recordId(options.ownerId);
+  if (options.categoryId !== undefined) recordId(options.categoryId);
+  const records = await collectOptions("sub-categories", options, signal);
+  return records.filter(
+    (item) =>
+      (options.ownerId === undefined || item.created_by?.id === options.ownerId) &&
+      (options.categoryId === undefined || item.category.id === options.categoryId) &&
+      (!options.activeOnly || item.is_active),
+  );
 }
 
 export async function saveQuestion(
@@ -151,19 +158,15 @@ export async function deleteTestRecord(
   id: number,
 ): Promise<void> {
   await api.delete(`${endpoints[kind]}/${recordId(id)}`);
+  if (kind === "categories" || kind === "sub-categories") dropdowns.invalidate();
 }
 
 export async function getActiveTestCategories(
   signal?: AbortSignal,
 ): Promise<TestCategory[]> {
-  const records: TestCategory[] = [];
-  for (let page = 1; ; page += 1) {
-    const response = await getTestPage(
-      "categories",
-      { page, per_page: 100, sort: "name,id", filter: "is_active:eq:true" },
-      signal,
-    );
-    records.push(...response.data);
-    if (!response.info.more_records || !response.data.length) return records;
-  }
+  return collectOptions(
+    "categories",
+    { activeOnly: true },
+    signal,
+  );
 }

@@ -193,6 +193,8 @@ async function filledForm(services = {}, account = admin) {
     tree,
     (node) => node.props?.["aria-label"] === "Test category",
   ).props.onValueChange("3");
+  view.tree();
+  await view.flush();
   find(
     view.tree(),
     (node) => node.props?.["aria-label"] === "Test subcategory",
@@ -655,7 +657,7 @@ test("test creation requests owned active subcategories and rejects another teac
     teacherCreator,
   );
   assert.deepEqual(JSON.parse(JSON.stringify(queries)), [
-    { ownerId: 7, activeOnly: true },
+    { categoryId: 3, ownerId: 7, activeOnly: true },
   ]);
   const select = find(
     form.view.tree(),
@@ -948,4 +950,117 @@ test("browse filters can derive categories from readable subcategories without r
   assert.equal(categorySelect.props.options[1].value, 3);
   categorySelect.props.onValueChange("3");
   assert.equal(changes[0].subCategory, "");
+});
+
+test("catalog loads complete dropdowns on demand, without Load more or rerender requests", async () => {
+  let categoryReads = 0, subCategoryReads = 0;
+  const props = { value: { ...catalogHelpers.defaultTestFilters }, onChange() {} };
+  const view = harness("../src/components/test-series/TestCatalogFilters.tsx", {
+    props,
+    services: {
+      getActiveTestCategories: async () => { categoryReads++; return [category]; },
+      getTestSubCategories: async () => {
+        subCategoryReads++;
+        return Array.from({ length: 25 }, (_, index) => ({ ...subCategory, id: index + 1 }));
+      },
+    },
+  });
+  view.tree(); await view.flush();
+  assert.equal(subCategoryReads, 0);
+  find(view.tree(), (node) => node.props?.["aria-label"] === "Filter test subcategory").props.onOpen();
+  view.tree(); await view.flush();
+  for (let i = 0; i < 4; i++) { view.tree(); await view.flush(); }
+  assert.equal(categoryReads, 1);
+  assert.equal(subCategoryReads, 1);
+  const select = find(view.tree(), (node) => node.props?.["aria-label"] === "Filter test subcategory");
+  assert.equal(select.props.options.length, 26);
+  assert.equal(find(view.tree(), (node) => node.type === "button" && node.props.children === "Load more subcategories"), null);
+  props.value = { ...props.value, sort: "name,id" };
+  view.tree(); await view.flush();
+  select.props.onOpen(); view.tree(); await view.flush();
+  assert.equal(categoryReads, 1);
+  assert.equal(subCategoryReads, 1);
+});
+
+test("student, teacher and admin catalogs do not fetch subcategories on initial page load", async () => {
+  for (const role of ["Student", "Teacher", "Admin"]) {
+    let reads = 0;
+    const view = harness("../src/components/test-series/TestCatalogFilters.tsx", {
+      account: { id: 7, profile_type: role, is_admin: role === "Admin", permissions: { test_category: { read: true }, test_sub_category: { read: true } } },
+      props: { value: { ...catalogHelpers.defaultTestFilters }, onChange() {} },
+      services: { getTestSubCategories: async () => { reads++; return [subCategory]; } },
+    });
+    view.tree(); await view.flush(); view.tree(); await view.flush();
+    assert.equal(reads, 0, role);
+    find(view.tree(), (node) => node.props?.["aria-label"] === "Filter test subcategory").props.onOpen();
+    view.tree(); await view.flush();
+    assert.equal(reads, 1, role);
+  }
+});
+
+test("category changes cancel unused subcategory loads while keeping categories available", async () => {
+  const props = { value: { ...catalogHelpers.defaultTestFilters }, onChange() {} };
+  const requests = [], pending = [];
+  const view = harness("../src/components/test-series/TestCatalogFilters.tsx", {
+    props,
+    services: { getTestSubCategories: (query, signal) => new Promise((resolve) => { requests.push({ query, signal }); pending.push(resolve); }) },
+  });
+  view.tree(); await view.flush();
+  assert.equal(find(view.tree(), (node) => node.props?.["aria-label"] === "Filter test category").props.disabled, false);
+  props.value = { ...props.value, category: "3" }; view.tree(); await view.flush();
+  assert.equal(requests[0].query.categoryId, 3);
+  props.value = { ...props.value, category: "4" }; view.tree(); await view.flush();
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal(requests[1].query.categoryId, 4);
+  pending[1]([{ ...subCategory, id: 14, category: { id: 4, name: "Banking" } }]); await view.flush();
+  pending[0]([subCategory]); await view.flush();
+  const select = find(view.tree(), (node) => node.props?.["aria-label"] === "Filter test subcategory");
+  assert.deepEqual(Array.from(select.props.options, (option) => option.value), ["", 14]);
+});
+
+test("test form loads all subcategories only after selecting a category and keeps categories available", async () => {
+  let categoryReads = 0;
+  const requests = [], pending = [];
+  const view = harness("../src/components/test-series/SeriesForm.tsx", {
+    props: { onClose() {}, onSaved() {} },
+    services: {
+      getActiveTestCategories: async () => { categoryReads++; return [category, { ...category, id: 4 }]; },
+      getTestSubCategories: (query, signal) => new Promise((resolve) => {
+        requests.push({ query, signal }); pending.push(resolve);
+      }),
+    },
+  });
+  view.tree(); await view.flush();
+  assert.equal(requests.length, 0);
+  find(view.tree(), (node) => node.props?.["aria-label"] === "Test category").props.onValueChange("3");
+  view.tree(); await view.flush();
+  assert.equal(requests[0].query.categoryId, 3);
+  assert.equal(find(view.tree(), (node) => node.props?.["aria-label"] === "Test category").props.disabled, false);
+  assert.equal(find(view.tree(), (node) => node.props?.["aria-label"] === "Test subcategory").props.disabled, true);
+  find(view.tree(), (node) => node.props?.["aria-label"] === "Test category").props.onValueChange("4");
+  view.tree(); await view.flush();
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal(requests[1].query.categoryId, 4);
+  pending[1](Array.from({ length: 25 }, (_, index) => ({ ...subCategory, id: 100 + index, category: { ...category, id: 4 } })));
+  await view.flush();
+  pending[0]([subCategory]); await view.flush();
+  const select = find(view.tree(), (node) => node.props?.["aria-label"] === "Test subcategory");
+  assert.equal(select.props.options.length, 26);
+  assert.equal(select.props.options[1].value, 100);
+  assert.equal(categoryReads, 1);
+});
+
+test("subcategory errors stop form loading and stay visible with a retry action", async () => {
+  let reads = 0;
+  const record = { id: 20, name: "Test", category, sub_category: subCategory, created_by: { id: 7 } };
+  const view = harness("../src/components/test-series/SeriesForm.tsx", {
+    props: { record, onClose() {}, onSaved() {} },
+    services: { getTestSubCategories: async () => { reads++; throw new Error("The server could not load subcategories."); } },
+  });
+  view.tree(); await view.flush();
+  const tree = view.tree();
+  assert.equal(reads, 1);
+  assert.ok(find(tree, (node) => node.type === "error-note" && node.props.message.includes("could not load subcategories")));
+  assert.equal(find(tree, (node) => node.props?.role === "status"), null);
+  assert.ok(find(tree, (node) => node.type === "button" && node.props.children === "Retry options"));
 });

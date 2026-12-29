@@ -21,54 +21,52 @@ export default function TestCatalogFilters({
   creatorId?: number;
 }) {
   const access = usePermissions();
-  const [options, setOptions] = useState<{
-    key: string;
-    categories: TestCategory[];
-    children: TestSubCategory[];
-  } | null>(null);
-  const [error, setError] = useState("");
+  const [parents, setParents] = useState<{ key: string; data: TestCategory[]; error: string } | null>(null);
+  const [options, setOptions] = useState<{ key: string; data: TestSubCategory[]; error: string } | null>(null);
+  const [requested, setRequested] = useState(!!value.category || !!value.subCategory);
   const [revision, setRevision] = useState(0);
   const readCategories = access.can("test_category", "read");
   const readSubCategories = access.can("test_sub_category", "read");
-  const key = `${readCategories}:${readSubCategories}:${creatorId ?? "all"}:${access.account?.id ?? ""}`;
+  const parentKey = `${readCategories}:${access.account?.id ?? ""}:${revision}`;
+  const key = `${readSubCategories}:${creatorId ?? "all"}:${value.category}:${access.account?.id ?? ""}:${revision}`;
+  const shouldLoad = readSubCategories && (requested || !!value.category || !!value.subCategory);
   useEffect(() => {
+    if (!readCategories) return;
     const controller = new AbortController();
-    async function load() {
-      setError("");
-      try {
-        const [categories, children] = await Promise.all([
-          readCategories
-            ? getActiveTestCategories(controller.signal)
-            : Promise.resolve([]),
-          readSubCategories
-            ? getTestSubCategories(
-                creatorId !== undefined ? { ownerId: creatorId } : {},
-                controller.signal,
-              )
-            : Promise.resolve([]),
-        ]);
-        if (!controller.signal.aborted)
-          setOptions({ key, categories, children });
-      } catch (error) {
-        if (!controller.signal.aborted) setError(errorText(error));
-      }
-    }
-    void load();
+    getActiveTestCategories(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setParents({ key: parentKey, data, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setParents({ key: parentKey, data: [], error: errorText(error) });
+      });
     return () => controller.abort();
-  }, [readCategories, readSubCategories, creatorId, key, revision]);
+  }, [readCategories, parentKey]);
+  useEffect(() => {
+    if (!shouldLoad) return;
+    const controller = new AbortController();
+    getTestSubCategories({
+      ...(creatorId !== undefined ? { ownerId: creatorId } : {}),
+      ...(value.category ? { categoryId: Number(value.category) } : {}),
+    }, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setOptions({ key, data, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setOptions({ key, data: [], error: errorText(error) });
+      });
+    return () => controller.abort();
+  }, [shouldLoad, creatorId, value.category, key]);
   const current = options?.key === key ? options : null;
-  const categories = current?.categories.length
-    ? current.categories
-    : [
-        ...new Map(
-          current?.children.map((item) => [item.category.id, item.category]) ??
-            [],
-        ).values(),
-      ];
-  const subCategories =
-    current?.children.filter(
-      (item) => !value.category || String(item.category.id) === value.category,
-    ) ?? [];
+  const parentOptions = parents?.key === parentKey ? parents : null;
+  const error = [readCategories ? parentOptions?.error : "", current?.error].filter(Boolean).join(" ");
+  const loading = shouldLoad && !current;
+  const categories = readCategories
+    ? parentOptions?.data ?? []
+    : [...new Map(current?.data.map((item) => [item.category.id, item.category]) ?? []).values()];
+  const subCategories = current?.data.filter(
+    (item) => !value.category || String(item.category.id) === value.category,
+  ) ?? [];
   return (
     <div className="basis-full">
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -76,7 +74,8 @@ export default function TestCatalogFilters({
           <Select
             aria-label="Filter test category"
             value={value.category}
-            disabled={!current}
+            disabled={readCategories && !parentOptions}
+            onOpen={() => { if (!readCategories) setRequested(true); }}
             onValueChange={(category) =>
               onChange({ ...value, category, subCategory: "" })
             }
@@ -93,10 +92,13 @@ export default function TestCatalogFilters({
           <Select
             aria-label="Filter test subcategory"
             value={value.subCategory}
-            disabled={!current}
+            onOpen={() => setRequested(true)}
             onValueChange={(subCategory) => onChange({ ...value, subCategory })}
             options={[
-              { value: "", label: "All subcategories" },
+              { value: "", label: loading ? "Loading subcategories..." : "All subcategories", disabled: loading },
+              ...(value.subCategory && !subCategories.some((item) => String(item.id) === value.subCategory)
+                ? [{ value: value.subCategory, label: "Selected subcategory" }]
+                : []),
               ...subCategories.map((item) => ({
                 value: item.id,
                 label: `${item.name} · ${item.category.name}${subCategories.some((other) => other.id !== item.id && other.name === item.name && other.category.id === item.category.id) ? ` (#${item.id})` : ""}`,

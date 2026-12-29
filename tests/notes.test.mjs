@@ -195,6 +195,19 @@ test("Multipart note writes preserve false flags and let Axios generate the boun
   await assert.rejects(api.saveNoteRecord("notes", {}, -1), /Invalid/);
 });
 
+test("Notes choices stop at the total and reject pages that make no progress", async () => {
+  for (const total of [1, undefined]) {
+    let reads = 0;
+    const api = service({ get: async (_path, config) => {
+      reads++;
+      return { data: { data: [group], info: { page: config.params.page, more_records: true, total_records: total } } };
+    } });
+    if (total === 1) assert.equal((await api.getNoteChoices("sub-categories")).length, 1);
+    else await assert.rejects(api.getNoteChoices("sub-categories"), /repeated a page/);
+    assert.equal(reads, total === 1 ? 1 : 2);
+  }
+});
+
 test("Download rechecks current permission and never follows metadata URLs", async () => {
   const calls = [];
   let allowed = false;
